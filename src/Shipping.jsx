@@ -328,10 +328,20 @@ export default function Shipping({ options }) {
             : 'Rate simulator' + (options.id ? ' · from #' + options.id : '')}{' '}
           · Richardson, TX to {destinations[dest].name}
         </p>
-        <button className="btn ghost" onClick={reset}>
-          <I as={IconRefresh} size={16} />
-          Reset inputs
-        </button>
+        <div className="btn-row">
+          <button
+            className="btn"
+            onClick={() =>
+              go('finder', { settings: { qty: quantity, dest, lb: check ? +lb : unitWeight } })
+            }
+          >
+            Box finder <I as={IconArrowUpRight} size={16} />
+          </button>
+          <button className="btn ghost" onClick={reset}>
+            <I as={IconRefresh} size={16} />
+            Reset inputs
+          </button>
+        </div>
       </div>
       <section className="card quote-inputs">
         <div>
@@ -517,8 +527,8 @@ export default function Shipping({ options }) {
             </section>
           </div>
           <section className="card panel arrangements">
-            <PanelTitle subtitle="Each arrangement uses its cheapest sample service for comparison. Select a row to inspect its rates and fit.">
-              Packing options
+            <PanelTitle subtitle="These presets use reserved stock sizes. Open Box finder to compare every stock combination and made-to-fit sizes.">
+              Stock packing presets
             </PanelTitle>
             <div className="arrange-row headers">
               <span>Arrangement</span>

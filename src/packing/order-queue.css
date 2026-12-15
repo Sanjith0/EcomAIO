@@ -1,0 +1,245 @@
+.pf-q-root {
+  --pf-q-muted: #acbfba;
+  --pf-q-ink: #101e1e;
+  --pf-q-paper: #fbfaf4;
+  --pf-q-lime: #c5fc88;
+  --pf-q-line: rgb(255 255 255 / 13%);
+  container: pf-queue / inline-size;
+  width: 100%;
+  min-width: 0;
+  color: var(--pf-q-paper);
+  color-scheme: dark;
+  font: 400 14px/1.45 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.pf-q-root .pf-q-intro,
+.pf-q-empty {
+  color: #acbfba;
+  font: 400 14px/1.5 var(--sans);
+  margin: 8px 0 16px;
+}
+.pf-q-controls,
+.pf-q-search,
+.pf-q-options,
+.pf-q-channel {
+  display: flex;
+  align-items: center;
+}
+.pf-q-controls {
+  justify-content: space-between;
+  gap: 16px;
+}
+.pf-q-search {
+  flex: 1;
+  gap: 9px;
+  padding-inline: 12px;
+  color: var(--pf-q-muted);
+  background: rgb(0 0 0 / 14%);
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: 10px;
+}
+.pf-q-search input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  color: var(--pf-q-paper);
+  background: transparent;
+  outline: none;
+}
+.pf-q-search input::placeholder {
+  color: var(--pf-q-muted);
+}
+.pf-q-controls .pf-q-search:focus-within,
+.pf-q-root button:focus-visible {
+  outline: 2px solid var(--pf-q-paper);
+  outline-offset: 2px;
+}
+.pf-q-options {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 7%);
+}
+.pf-q-options button {
+  min-height: 38px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 510;
+}
+.pf-q-options span {
+  font-size: 12px;
+  color: var(--pf-q-muted);
+}
+.pf-q-options button[aria-pressed='true'],
+.pf-q-options button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--pf-q-paper);
+  color: var(--pf-q-ink);
+}
+.pf-q-options button[aria-pressed='true'] span {
+  color: inherit;
+}
+.pf-q-root .pf-q-summary {
+  color: var(--pf-q-muted);
+  margin: 16px 0;
+  text-wrap: pretty;
+}
+.pf-q-summary strong,
+.pf-q-saving {
+  color: var(--pf-q-lime);
+  font-weight: 510;
+}
+.pf-q-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr 44px 1.4fr 100px 16px;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 8px;
+}
+.pf-q-head {
+  font-size: 12px;
+  color: var(--pf-q-muted);
+  font-weight: 500;
+  padding-block: 10px;
+}
+.pf-q-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pf-q-list li {
+  border-top: 1px solid var(--pf-q-line);
+}
+.pf-q-row {
+  width: 100%;
+  padding-block: 14px;
+  text-align: left;
+  color: var(--pf-q-paper);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 480;
+}
+.pf-q-order,
+.pf-q-lane,
+.pf-q-total,
+.pf-q-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pf-q-channel {
+  gap: 6px;
+}
+.pf-q-hold {
+  margin-left: 8px;
+  color: #ffca8f;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.pf-q-sub,
+.pf-q-saving {
+  font-size: 13px;
+  font-weight: 400;
+}
+.pf-q-sub,
+.pf-q-arrow {
+  color: var(--pf-q-muted);
+}
+.pf-q-inline-qty {
+  display: none;
+}
+.pf-q-qty {
+  text-align: center;
+}
+.pf-q-size,
+.pf-q-total strong {
+  font-size: 15px;
+  font-weight: 560;
+  letter-spacing: -0.015em;
+}
+.pf-q-total {
+  text-align: right;
+}
+.pf-q-root button.pf-q-row:hover,
+.pf-q-options button[aria-pressed='false']:hover {
+  background-color: rgb(255 255 255 / 7%);
+}
+.pf-q-row:hover .pf-q-arrow {
+  color: var(--pf-q-paper);
+}
+.pf-q-root button.pf-q-row:active:not(:disabled),
+.pf-q-options button[aria-pressed='false']:active:not(:disabled) {
+  background-color: rgb(255 255 255 / 13%);
+}
+@container pf-queue (max-width: 680px) {
+  .pf-q-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .pf-q-search input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .pf-q-options button {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 2px;
+  }
+  .pf-q-head,
+  .pf-q-qty {
+    display: none;
+  }
+  .pf-q-row {
+    grid-template-columns: 1fr auto 16px;
+    grid-template-areas: 'order lane arrow' 'plan cost arrow';
+    gap: 10px 12px;
+    padding-inline: 4px;
+  }
+  .pf-q-order {
+    grid-area: order;
+  }
+  .pf-q-lane {
+    grid-area: lane;
+    text-align: right;
+  }
+  .pf-q-inline-qty {
+    display: inline;
+  }
+  .pf-q-plan {
+    grid-area: plan;
+  }
+  .pf-q-total {
+    grid-area: cost;
+  }
+  .pf-q-arrow {
+    grid-area: arrow;
+  }
+}
+@container pf-queue (max-width: 385px) {
+  .pf-q-options span {
+    display: block;
+  }
+  .pf-q-row {
+    padding-inline: 0;
+    column-gap: 6px;
+    font-size: 13px;
+  }
+  .pf-q-size,
+  .pf-q-total strong {
+    font-size: 14px;
+  }
+  .pf-q-sub,
+  .pf-q-saving {
+    font-size: 12px;
+  }
+  .pf-q-hold {
+    margin-left: 5px;
+  }
+}
+@media (pointer: coarse) {
+  .pf-q-options button {
+    min-height: 44px;
+  }
+}

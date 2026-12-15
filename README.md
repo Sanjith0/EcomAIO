@@ -1,22 +1,40 @@
 # EcomAIO · Commerce Manager
 
-Commerce Manager follows one shipping day at Ridgeline Supply, a fictional outdoor brand selling on Amazon, Walmart and TikTok Shop. Watch the 54-second walkthrough or open the workspace to make the decisions yourself. The same sample ledger drives the video scenes, shipping estimates, packing queue and dispatch planner.
+Commerce Manager follows one shipping day at Ridgeline Supply, a fictional outdoor brand selling on Amazon, Walmart and TikTok Shop. It opens in **Box finder**: change the order quantity, turn the packed box, lift the items and compare the cost of shipping them together or separately. Select **Play demo** for a 54-second walkthrough or **Open workspace** to explore the store.
 
 **Demo only.** The replay cannot approve anything in the workspace. The app has no backend, credentials or account connections. It cannot buy labels, place an order, notify a phone, contact or pay a creator, or change a real calendar. Refresh the page or choose **Reset demo** to start over.
 
 ## Present the story
 
-Select **Play demo** or start at a chapter. Each chapter has a shortcut to the corresponding workspace. From inside the workspace, **Watch demo** or **Watch outreach** reopens the player. Choose **Back to workspace** to resume your edits.
+Select **Play demo** and use the chapter menu to jump between decisions. The shortcut in each chapter opens the corresponding comparison or workspace. From inside the workspace, **Watch demo** reopens the player and **Back to workspace** resumes your edits.
 
-| Start | Scene                                                   | Try it yourself                                                   |
-| ----- | ------------------------------------------------------- | ----------------------------------------------------------------- |
-| 0:00  | One TikTok Shop video drives 48 sample orders.          | Inspect Maya’s affiliate receipts.                                |
-| 0:07  | Four Liveswarm cursors shortlist different creators.    | Filter by past winners or competitor mentions.                    |
-| 0:15  | Each scout drafts a pitch tied to a specific video.     | Edit, approve and reopen a draft. Approval never sends it.        |
-| 0:29  | The store can save $50.46 for one extra day in transit. | Play the carton cutaway and compare all four quotes.              |
-| 0:42  | The approved parcel joins the second Palisade trip.     | Open the load planner and review the held order to see it appear. |
+| Start | Scene                                               | Try it yourself                                                   |
+| ----- | --------------------------------------------------- | ----------------------------------------------------------------- |
+| 0:00  | A 15 × 12 × 10 in Trail Cooler fits one carton.     | Change the quantity from one to two.                              |
+| 0:06  | Four Liveswarm cursors check four packing plans.    | Select each row, rotate the cutaway and lift the items.           |
+| 0:15  | Three boxes tie on postage. The stack costs less.   | Compare four services and open the cost breakdown.                |
+| 0:29  | A separate three-item order has a high label quote. | Compare the four quotes and review the proposed $50.46 saving.    |
+| 0:42  | The approved parcel joins the second Palisade trip. | Open the load planner and review the held order to see it appear. |
 
-Use **Space** or **K** to toggle playback, **←** and **→** to seek five seconds, **F** for full screen, **M** to mute an available soundtrack and **Esc** to return. Scrubbing, pausing, replaying or reaching the end does not write to the ledger. The background clip starts paused when reduced motion is enabled.
+Use **Space** or **K** to toggle playback, **←** and **→** to seek five seconds, **F** for full screen, **M** to mute an available soundtrack and **Esc** to return. Scrubbing, pausing, replaying or reaching the end does not write to the ledger. **Creator Scout → Watch outreach** opens a separate episode with four scouts drafting pitches. Return to the start of that episode to see the affiliate video.
+
+## Compare packing plans
+
+Use **Load order** for a sample merchant order, or set a quantity from 1 to 12. The starting example uses two protected 3 lb items, no extra padding, stacking allowed and no transit limit from Richardson, TX to Denver, CO.
+
+| Inside dimensions (in) | Arrangement  | Lowest sample postage | Boxes |  Total |
+| ---------------------- | ------------ | --------------------: | ----: | -----: |
+| 15 × 12 × 20           | Stacked      |                $19.91 | $3.04 | $22.95 |
+| 15 × 24 × 10           | Side by side |                $19.91 | $3.15 | $23.06 |
+| 30 × 12 × 10           | End to end   |                $19.91 | $3.26 | $23.17 |
+| 2 × (15 × 12 × 10)     | Separate     |                $24.30 | $4.14 | $28.44 |
+
+The three single cartons tie on postage. The stack has 1,440 square inches of inside surface, so it uses the least material under the demo pricing rule. The $5.49 saving is against two separate shipments, not the next best single carton. Sort by **Postage** to see the tie, or **Total** to include the cartons. The green outline follows the lowest eligible value, not necessarily your selected row.
+
+- **Made to fit** enumerates full rectangular grids in the original item orientation and all unordered combinations of those grids that cover the order. These are theoretical inside dimensions, not catalog availability. Box cost is $0.45 plus $0.0018 per square inch of inside surface. Empty weight is 0.0012 lb per square inch.
+- **Stock boxes** tests four catalog sizes with their sample empty weights and per-box prices at the first bundle tier. It allows partial fills and combinations of different stock sizes. **Check a box** tests a custom inside size for the whole order. Stock and custom fits try six rotations, using one orientation per carton, not mixed rotations. Padding applies at each wall, not between items.
+- **Carrier rates** compares four simulated services using one service per order. Each parcel is priced separately, billed on the greater of packed and dimensional weight rounded up to pounds. The delivery limit filters estimated transit only. **Cost breakdown** shows the exterior dimensions, billable weight, price per label, material cost and assumptions. Tape, cushioning, labor, taxes and actual carrier eligibility are not modeled.
+- **Load order** excludes Amazon FBA and lists only merchant orders awaiting packing or review. Its savings compare each order against one carton per unit under the same packing settings. Testing a size does not replace reserved stock, approve a label or change spend. The three-item stock example uses a 32 × 16 × 16 in carton; the made-to-fit comparison is a different scenario.
 
 ## Run locally
 
@@ -52,7 +70,8 @@ The sample day holds order #10482 until you choose a rate. That is why a fresh w
 ## Where to make changes
 
 - [src/model.js](src/model.js) generates the sample ledger for a fixed date and calculates label costs, carton choices, supply reservations, attribution and schedules.
-- [src/studio/story.js](src/studio/story.js) defines the five chapters and the read-only replay scenario. [Stage.jsx](src/studio/Stage.jsx) renders a given timestamp; [Theater.jsx](src/studio/Theater.jsx) owns playback and navigation.
+- [src/packing.js](src/packing.js) enumerates packing plans, checks custom cartons and prices each split. [src/packing/](src/packing/) contains the interactive comparison, cost breakdown and pending order queue. [PackModel.jsx](src/studio/PackModel.jsx) draws the dimensioned cutaways.
+- [boxStory.js](src/studio/boxStory.js) builds the packing episode from the same estimates as Box finder. [story.js](src/studio/story.js) supplies the outreach episode and shared read-only fulfillment scenario. [Stage.jsx](src/studio/Stage.jsx) renders a given timestamp; [Theater.jsx](src/studio/Theater.jsx) owns playback and navigation.
 - [src/studio/liveswarm.js](src/studio/liveswarm.js) and [LiveSwarm.jsx](src/studio/LiveSwarm.jsx) adapt the [Liveswarm plugin overlay](https://github.com/liveswarm/liveswarm/tree/1e6e1bdf64800cbe3ba5c4c025fc4241059f0f44/liveswarm/plugin/overlay) for deterministic replay. Cursor paths, click rings, trails, tethers and label placement use the player clock instead of live agent events. See the [MIT notice](public/licenses/liveswarm.txt).
 - [src/prospects.js](src/prospects.js) supplies the four sample profiles for both the film and [CreatorDesk.jsx](src/CreatorDesk.jsx). The editable drafts are stored only in the current tab’s memory.
 - [src/cargo.js](src/cargo.js) tries carton rotations and carrier groupings. [src/LoadDiagram.jsx](src/LoadDiagram.jsx) renders the resulting placements.

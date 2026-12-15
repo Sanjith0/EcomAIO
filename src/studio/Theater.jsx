@@ -27,9 +27,11 @@ import {
   useMediaFile,
 } from './Media.jsx'
 import { Stage } from './Stage.jsx'
-import { chapterAt, chapters, clamp, clockText, duration, story } from './story.js'
+import { chapters, clamp, clockText, duration, story } from './story.js'
 import { money } from '../model.js'
 import './theater.css'
+import BoxFinder from '../packing/BoxFinder.jsx'
+import { boxChapters } from './boxStory.js'
 
 const picture = (name) => './studio/' + name + '.webp'
 const stills = [
@@ -62,10 +64,10 @@ function SwitchWorkspace({ onClick, back }) {
     </button>
   )
 }
-function ChapterList({ active, jump }) {
+function ChapterList({ active, jump, scenes = chapters }) {
   return (
     <nav aria-label="Demo chapters" className="cm-chapters">
-      {chapters.map((ch, index) => (
+      {scenes.map((ch, index) => (
         <button
           key={ch.name}
           className="cm-chapter"
@@ -182,7 +184,7 @@ function Cover({ play, onEnter, back }) {
   )
 }
 
-function SceneView({ time, playing, toggle, full }) {
+function SceneView({ time, playing, toggle, full, shipping }) {
   const [ref, scale] = useScale(1920, 1080)
   return (
     <div ref={ref} className="cm-screen">
@@ -190,7 +192,7 @@ function SceneView({ time, playing, toggle, full }) {
         className="cm-stage-scale"
         style={{ transform: 'translate(-50%, -50%) scale(' + scale + ')' }}
       >
-        <Stage time={time} playing={playing} film={full} />
+        <Stage time={time} playing={playing} film={full} shipping={shipping} />
       </div>
       <button
         className="cm-screen-hit"
@@ -218,7 +220,9 @@ function Tool({ label, icon: Icon, action, enabled = true, className = '', size 
   )
 }
 
-function Player({ start, home, onEnter, back }) {
+function Player({ start, home, onEnter, back, shipping, scenes, soundtrack }) {
+  const chapters = scenes
+  const chapterAt = (t) => scenes.findLastIndex((c) => t >= c.start)
   const box = useRef(null)
   const audio = useRef(null)
   const [muted, setMuted] = useState(false)
@@ -227,7 +231,7 @@ function Player({ start, home, onEnter, back }) {
   const [showList, list] = useState(false)
   const [full, setFull] = useState(false)
   const [quiet, setQuiet] = useState(false)
-  const track = useMediaFile(audioUrl, 'audio/mp4')
+  const track = useMediaFile(soundtrack, 'audio/mp4')
   const [badTrack, setBadTrack] = useState(false)
   const available = Boolean(track) && !badTrack
   const stamp = useRef(start)
@@ -395,7 +399,7 @@ function Player({ start, home, onEnter, back }) {
           </div>
         </header>
         <h1 className="sr-only">Commerce Manager demo</h1>
-        <SceneView time={time} playing={playing} toggle={toggle} full={full} />
+        <SceneView time={time} playing={playing} toggle={toggle} full={full} shipping={shipping} />
         <div className="cm-portrait-notes">
           <p>
             {selected.name}{' '}
@@ -426,7 +430,7 @@ function Player({ start, home, onEnter, back }) {
                 Jump to a scene
                 <Tool label="Close chapters" icon={IconX} action={() => list(false)} />
               </div>
-              <ChapterList jump={jump} active={chapter} />
+              <ChapterList jump={jump} active={chapter} scenes={scenes} />
             </div>
           </>
         )}
@@ -536,10 +540,16 @@ function Player({ start, home, onEnter, back }) {
 }
 export default function Theater({ initial, onEnter }) {
   const [start, play] = useState(initial.start)
+  const [seed, setSeed] = useState(initial.seed)
+  const [version, bump] = useState(0)
+  const savedOffset = useRef(0)
+  const shipping = initial.program !== 'creators'
+  const soundtrack = shipping ? import.meta.env.VITE_BOX_AUDIO : audioUrl
+  const scenes = shipping ? boxChapters : chapters
   useEffect(() => {
-    prepareMedia(audioUrl, 'audio/mp4')
-    prepareMedia(clipUrl, 'video/mp4')
-    const assets = stills.map((src) => {
+    prepareMedia(soundtrack, 'audio/mp4')
+    if (!shipping) prepareMedia(clipUrl, 'video/mp4')
+    const assets = (shipping ? scenes.map((c) => c.image) : stills).map((src) => {
       const image = new Image()
       image.src = src
       return image
@@ -548,6 +558,47 @@ export default function Theater({ initial, onEnter }) {
       assets.length = 0
     }
   }, [])
-  if (start == null) return <Cover play={play} onEnter={onEnter} back={initial.back} />
-  return <Player start={start} home={() => play(null)} onEnter={onEnter} back={initial.back} />
+  const home = () => {
+    play(null)
+    requestAnimationFrame(() => window.scrollTo(0, savedOffset.current))
+  }
+  const enter = (scene) => {
+    if (scene?.page !== 'finder') return onEnter(scene)
+    setSeed(scene)
+    bump((v) => v + 1)
+    savedOffset.current = 0
+    home()
+  }
+  const launch = () => {
+    savedOffset.current = window.scrollY
+    window.scrollTo(0, 0)
+    play(0)
+  }
+  if (!shipping && start == null) return <Cover play={play} onEnter={onEnter} back={initial.back} />
+  return (
+    <>
+      {shipping && (initial.start == null || start == null) && (
+        <div hidden={start != null}>
+          <BoxFinder
+            key={version}
+            initial={seed}
+            play={launch}
+            onEnter={onEnter}
+            back={initial.back}
+          />
+        </div>
+      )}
+      {start != null && (
+        <Player
+          start={start}
+          home={home}
+          onEnter={enter}
+          back={initial.back}
+          shipping={shipping}
+          scenes={scenes}
+          soundtrack={soundtrack}
+        />
+      )}
+    </>
+  )
 }

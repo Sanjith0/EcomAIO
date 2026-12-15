@@ -31,19 +31,25 @@ import {
   typical,
   heldId,
   clock,
-  packingOptions,
   sourceLabel,
   units,
 } from './model.js'
 import { growthStats } from './Growth.jsx'
+import { estimatePacking } from './packing.js'
+import { packingQuestion, shortSize } from './packing/present.js'
 
 export function Guide({ source = false }) {
   const { go, open, playDemo, orders } = useShop()
   const demo = [
     [
       'Watch the 54-second demo',
-      'Follow one creator video through outreach, shipping and dispatch. Your workspace stays as you left it.',
+      'Compare boxes, then review a separate order’s label and load plan. Your workspace stays as you left it.',
       () => playDemo(),
+    ],
+    [
+      'Compare box sizes by quantity',
+      'Test all three two-item layouts against separate shipments. Load any pending order or enter a box you have on hand.',
+      () => go('finder'),
     ],
     [
       'Review the high label quote',
@@ -230,7 +236,10 @@ export function Ask() {
         'View order',
         () => open('order', match.id),
       ]
-    if (/(uline|suppl|reorder|restock|stock|tape|paper)/.test(q)) {
+    if (
+      /(suppl|reorder|restock|tape|paper)/.test(q) ||
+      (/(uline|stock)/.test(q) && !/(box|carton|fit|pack|size)/.test(q))
+    ) {
       return [
         po.lines.length
           ? 'Your Uline ' +
@@ -312,20 +321,25 @@ export function Ask() {
         () => go('dispatch', { tab: 'calendar' }),
       ]
     if (/(box|carton|fit|3 item|three|packing|compare|cheap|rate)/.test(q)) {
-      const qty = Number(
-        q.match(/\b[1-6]\b/)?.[0] || (/two/.test(q) ? 2 : /one item/.test(q) ? 1 : 3),
-      )
-      const o = packingOptions(qty)[0]
+      const settings = packingQuestion(q)
+      if (!settings)
+        return [
+          'Box finder compares whole quantities from 1 to 12. Try a smaller order.',
+          'Open Box finder',
+          () => go('finder'),
+        ]
+      const { qty, mode } = settings
+      const o = estimatePacking({ qty, mode }).best
       return [
         'For ' +
           units(qty, 'item') +
-          ', try ' +
-          o.cartons.map((b) => b.inside.join(' × ') + ' in (' + b.id + ')').join(' and ') +
-          '. The lowest sample cost to Denver is ' +
+          ', the recommended inside dimensions are ' +
+          shortSize(o) +
+          ' in. The lowest sample cost to Denver is ' +
           money(o.total) +
           ' including cartons and postage. Test the fit with your cushioning first.',
-        'Try the box planner',
-        () => go('shipping', { quantity: qty }),
+        'Open Box finder',
+        () => go('finder', { settings: { qty, mode } }),
       ]
     }
     if (

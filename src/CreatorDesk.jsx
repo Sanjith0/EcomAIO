@@ -163,7 +163,7 @@ export default function CreatorDesk({ saved, onSave, toast }) {
           <option value="competitor">Competitor mentions</option>
           <option value="shortlist">Shortlist ({shortlist.length})</option>
         </Select>
-        <button className="btn scout-watch" onClick={() => playDemo(7.5)}>
+        <button className="btn scout-watch" onClick={() => playDemo(7.5, 'creators')}>
           <I as={IconPlayerPlayFilled} size={16} /> Watch outreach
         </button>
       </header>

@@ -381,9 +381,9 @@ export function OrderDetail({ id }) {
           </p>
         ) : (
           <div className="detail-section">
-            <h3>Packing instructions</h3>
+            <h3>Reserved stock box</h3>
             <p>
-              {o.qty} {o.qty === 1 ? 'item' : 'items'}, 15 × 12 × 10 in each. Use a{' '}
+              {o.qty} {o.qty === 1 ? 'item' : 'items'}, 15 × 12 × 10 in each. The plan uses a{' '}
               {dimsText(carton.inside)} carton, approximately {weightFor(carton)} lb packed.
             </p>
             <div className="spread">
@@ -392,6 +392,12 @@ export function OrderDetail({ id }) {
                 Compare rates
               </Action>
             </div>
+            <button
+              className="btn full"
+              onClick={() => go('finder', { order: o, settings: { qty: o.qty, dest: o.dest } })}
+            >
+              Compare box sizes <Next />
+            </button>
           </div>
         )}
         {canPack && (

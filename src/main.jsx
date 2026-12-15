@@ -65,7 +65,8 @@ const nav = [
   ['overview', 'Overview', IconLayoutDashboard, 'Store overview'],
   ['orders', 'Orders', IconShoppingBag, 'Orders'],
   ['approvals', 'Approvals', IconInbox, 'Approvals'],
-  ['shipping', 'Shipping rates', IconTruckDelivery, 'Shipping rates & box fit'],
+  ['finder', 'Box finder', IconPackages, 'Box finder'],
+  ['shipping', 'Shipping rates', IconTruckDelivery, 'Stock boxes & shipping rates'],
   ['supplies', 'Packing supplies', IconBox, 'Packing supplies'],
   ['dispatch', 'Dispatch planner', IconRoute, 'Dispatch planner'],
   ['growth', 'TikTok growth', IconChartLine, 'TikTok growth'],
@@ -386,16 +387,21 @@ function App() {
     show(null)
     menu(false)
     pop('')
+    if (current === 'finder') {
+      setStudio({ start: null, back: true, seed: options, offset: window.scrollY })
+      window.scrollTo(0, 0)
+      return
+    }
     setPage((p) => ({ current, options, epoch: p.epoch + 1 }))
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }
   // Returning from the film keeps the same workspace mounted, including
   // the active report, selected creator and any unfinished edits.
-  function playDemo(start = 0) {
+  function playDemo(start = 0, program = 'boxes') {
     show(null)
     menu(false)
     pop('')
-    setStudio({ start, back: true, offset: window.scrollY })
+    setStudio({ start, program, back: true, offset: window.scrollY })
     window.scrollTo(0, 0)
   }
   function enter(chapter) {

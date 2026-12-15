@@ -1,0 +1,727 @@
+@media (min-width: 951px) and (max-height: 1160px) {
+  .pf-head {
+    min-height: 8.1svh;
+  }
+  .pf-top {
+    padding-block: 2.07svh;
+  }
+  .pf-top h1 {
+    font-size: clamp(34px, min(3.1vw, 4.7svh), 54px);
+  }
+  .pf-inputs {
+    padding-block: 1.28svh;
+  }
+  .pf-main-result {
+    padding-block: 2.48svh;
+  }
+  .pf-tabs {
+    margin-top: 1.75svh;
+  }
+  .pf-tabs button {
+    min-height: 4.95svh;
+  }
+  .pf-table {
+    --pf-ypad: 1svh;
+  }
+  .pf-mini {
+    width: min(3.8vw, 5.9svh);
+  }
+  .pf-figure-frame {
+    max-width: min(760px, 61.5svh);
+  }
+  .pf-summary h2 {
+    font-size: clamp(44px, min(4vw, 6.1svh), 71px);
+  }
+  .pf-service {
+    margin-top: 1.15svh;
+    padding-top: 0.75svh;
+  }
+  .pf-bottom {
+    min-height: 7.3svh;
+    padding: 6px 0;
+  }
+}
+@media (min-width: 951px) and (max-height: 850px) {
+  .pf-root {
+    --pf-ypad: 9px;
+    --pf-hit: 38px;
+  }
+  .pf-head {
+    min-height: 65px;
+  }
+  .pf-top {
+    padding: 16px 0;
+  }
+  .pf-top h1 {
+    font-size: 36px;
+  }
+  .pf-inputs {
+    padding-block: 10px;
+  }
+  .pf-inputs .product-image {
+    height: 43px;
+    width: 43px;
+  }
+  .pf-main-result {
+    padding: 2.1svh 0;
+  }
+  .pf-preview figcaption {
+    margin: 5px 0 12px;
+  }
+  .pf-box-size {
+    font-size: 28px;
+  }
+  .pf-figure-frame {
+    max-width: min(675px, 58svh);
+  }
+  .pf-summary h2 {
+    font-size: clamp(40px, 3.5vw, 53px);
+  }
+  .pf-summary p {
+    margin-top: 5px;
+    font-size: 16px;
+  }
+  .pf-tabs {
+    margin-top: 13px;
+  }
+  .pf-tabs button {
+    min-height: 40px;
+  }
+  .pf-table {
+    --pf-ypad: clamp(7px, calc(5svh - 30px), 10px);
+  }
+  .pf-mini {
+    width: 44px;
+  }
+  .pf-rank-row.pf-headers {
+    padding-block: 2px 5px;
+  }
+  .pf-service {
+    margin-top: 8px;
+    padding-top: 5px;
+  }
+  .pf-rationale {
+    margin-top: 0;
+  }
+  .pf-bottom {
+    min-height: 55px;
+    padding: 5px 0;
+  }
+}
+@media (min-width: 951px) and (max-height: 785px) {
+  .pf-head {
+    min-height: clamp(54px, 7.6svh, 59px);
+  }
+  .pf-top {
+    padding-block: clamp(8px, calc(8svh - 49px), 13px);
+  }
+  .pf-inputs {
+    padding-block: 8px;
+  }
+  .pf-main-result {
+    padding-block: 15px;
+  }
+  .pf-tabs {
+    margin-top: 7px;
+  }
+  .pf-tabs button {
+    min-height: 36px;
+  }
+  .pf-table {
+    --pf-ypad: 7px;
+  }
+  .pf-rank-row.pf-headers {
+    padding-block: 1px 3px;
+  }
+  .pf-service {
+    margin-top: 5px;
+    padding-top: 1px;
+  }
+  .pf-service .pf-action {
+    min-height: 34px;
+  }
+  .pf-rank .pf-arr-info small {
+    margin-top: 2px;
+  }
+  .pf-summary h2 {
+    font-size: clamp(38px, 3.4vw, 44px);
+  }
+  .pf-bottom {
+    min-height: 51px;
+  }
+}
+@media (min-width: 951px) and (min-aspect-ratio: 17/10) and (max-height: 1160px) {
+  .pf-root {
+    --pf-type: clamp(14px, 1.78svh, 18px);
+    --pf-small: clamp(13px, 1.54svh, 15px);
+    --pf-smallest: clamp(12px, 1.4svh, 14px);
+  }
+}
+@media (min-width: 951px) and (min-height: 786px) and (max-height: 920px) {
+  .pf-table {
+    --pf-ypad: clamp(7px, calc(2svh - 9px), 9px);
+  }
+  .pf-service .pf-action {
+    min-height: 35px;
+  }
+  .pf-summary p {
+    font-size: clamp(16px, min(1.25vw, 2svh), 18px);
+  }
+}
+@media (max-width: 1240px) {
+  .pf-root {
+    --pf-pad: 3.6vw;
+  }
+  .pf-inputs {
+    gap: 18px;
+  }
+  .pf-lane {
+    min-width: 120px;
+  }
+  .pf-quant,
+  .pf-pitem,
+  .pf-config {
+    gap: 9px;
+  }
+  .pf-main-result {
+    gap: 3.3vw;
+    grid-template-columns: minmax(0, 0.89fr) minmax(0, 1.11fr);
+  }
+  .pf-qty button,
+  .pf-qty input {
+    width: 34px;
+  }
+  .pf-root .pf-config > span {
+    font-size: 13px;
+  }
+  .pf-root .pf-config > svg {
+    width: 19px;
+  }
+  .pf-inputs > :is(.pf-lane, .pf-quant, .pf-config)::before {
+    content: none;
+  }
+  .pf-inputs {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 1050px) {
+  .pf-inputs {
+    gap: 12px;
+  }
+  .pf-lane {
+    min-width: 109px;
+  }
+  .pf-pitem img {
+    width: 39px;
+    height: 39px;
+  }
+  .pf-config > span span,
+  .pf-inputs .pf-lane > span:first-child,
+  .pf-pitem span {
+    font-size: 12px;
+  }
+  .pf-open-orders {
+    padding-inline: 12px;
+  }
+  .pf-open-orders > svg:first-child {
+    display: none;
+  }
+  .pf-root {
+    --pf-pad: 3vw;
+  }
+}
+@media (max-width: 950px) {
+  .pf-root {
+    --pf-pad: 5vw;
+    --pf-hit: 40px;
+  }
+  .pf-wrapper {
+    max-width: 750px;
+  }
+  .pf-head {
+    min-height: 72px;
+  }
+  .pf-head .cm-signature {
+    font-size: 15px;
+  }
+  .pf-head .cm-sample {
+    padding: 0;
+  }
+  .pf-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 13px 20px;
+    padding: 14px 18px;
+  }
+  .pf-pitem {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .pf-quant {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .pf-lane {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .pf-config {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .pf-open-orders {
+    grid-column: 3;
+    grid-row: 1/-1;
+  }
+  .pf-main-result {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding-block: 25px;
+  }
+  .pf-results {
+    display: contents;
+  }
+  .pf-summary {
+    order: -1;
+    text-align: center;
+  }
+  .pf-summary h2 {
+    font-size: 46px;
+  }
+  .pf-summary p {
+    font-size: 17px;
+  }
+  .pf-figure-frame {
+    width: min(90%, 550px);
+  }
+  .pf-preview figcaption {
+    margin: 3px 0 15px;
+  }
+  .pf-tabs {
+    margin-top: 0;
+  }
+  .pf-bottom {
+    flex-wrap: wrap;
+    column-gap: 30px;
+    row-gap: 7px;
+    padding-block: 16px 26px;
+  }
+  .pf-preview p {
+    margin-top: 3px;
+  }
+  .pf-choices {
+    min-width: 0;
+  }
+  .pf-rationale {
+    margin-top: 3px;
+  }
+}
+@media (max-width: 790px) {
+  .pf-work span:first-child {
+    display: none;
+  }
+  .pf-work span + span {
+    display: inline;
+  }
+  .pf-head .cm-signature > span:last-child {
+    display: none;
+  }
+  .pf-top {
+    padding-block: 21px;
+  }
+  .pf-mode button {
+    padding-inline: 12px;
+  }
+  .pf-quant {
+    justify-content: flex-end;
+  }
+  .pf-inputs {
+    grid-template-columns: 1fr 1fr;
+    gap: 13px 12px;
+    position: relative;
+    padding-inline: 15px;
+  }
+  .pf-inputs .pf-config {
+    justify-self: end;
+  }
+  .pf-open-orders {
+    grid-column: 1/-1;
+    grid-row: 3;
+    justify-self: stretch;
+    border: 0;
+    background: transparent;
+    justify-content: center;
+    border-top: 1px solid var(--pf-edge);
+    border-radius: 0;
+    padding-top: 9px;
+    min-height: 35px;
+  }
+  .pf-open-orders > svg:first-child {
+    display: block;
+  }
+  .pf-main-result {
+    gap: 18px;
+  }
+  .pf-root .pf-preview .pf-figure-frame {
+    max-width: 100%;
+    width: min(100%, 43svh * 1.3334);
+  }
+}
+@media (max-width: 590px) {
+  .pf-root {
+    --pf-pad: 4.6vw;
+    --pf-hit: 38px;
+  }
+  .pf-head {
+    min-height: 63px;
+  }
+  .pf-head .cm-logo {
+    width: 95px;
+  }
+  .pf-head .cm-signature .cm-word {
+    font-size: 15px;
+  }
+  .pf-nav .pf-film,
+  .pf-nav .pf-work {
+    padding: 0 13px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .pf-nav {
+    gap: 9px;
+  }
+  .pf-nav .cm-sample {
+    display: none;
+  }
+  .pf-mobile-sample {
+    display: block;
+    font-size: 12px;
+    color: var(--pf-sub);
+    margin: 0 0 3px;
+    letter-spacing: 0;
+  }
+  .pf-film small {
+    display: none;
+  }
+  .pf-heading {
+    display: contents;
+  }
+  .pf-top {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px 8px;
+    padding: 17px 0 14px;
+  }
+  .pf-top h1 {
+    font-size: 30px;
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .pf-toolbox {
+    grid-row: 1;
+    grid-column: 2;
+    gap: 11px;
+    font-size: 13px;
+  }
+  .pf-mode {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-self: stretch;
+  }
+  .pf-mode button {
+    flex: 1;
+    font-size: 14px;
+  }
+  .pf-inputs {
+    gap: 12px 9px;
+    padding: 13px 12px 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .pf-pitem img {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+  }
+  .pf-inputs .pf-pitem div {
+    gap: 2px;
+  }
+  .pf-inputs .pf-pitem b {
+    font-size: 14px;
+  }
+  .pf-inputs .pf-pitem span {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .pf-quant {
+    gap: 6px;
+  }
+  .pf-quant > span {
+    font-size: 0 !important;
+  }
+  .pf-quant > span::before {
+    content: 'Qty';
+    font-size: 13px;
+  }
+  .pf-qty button {
+    width: 33px;
+    height: 38px;
+  }
+  .pf-qty input {
+    font-size: 17px;
+    width: 31px;
+  }
+  .pf-inputs .pf-config {
+    gap: 6px;
+  }
+  .pf-inputs .pf-config svg {
+    width: 16px;
+  }
+  .pf-inputs .pf-config > span {
+    line-height: 1.32;
+    gap: 2px;
+  }
+  .pf-inputs .pf-config b,
+  .pf-inputs .pf-config > span span {
+    font-size: 12px;
+  }
+  .pf-main-result {
+    padding-block: 15px 30px;
+    gap: 12px;
+  }
+  .pf-root .pf-preview .pf-figure-frame {
+    width: min(100%, 49svh);
+    min-width: 0;
+  }
+  .pf-preview .pf-box-size {
+    font-size: 25px;
+  }
+  .pf-summary h2 {
+    font-size: clamp(34px, 9.7vw, 45px);
+  }
+  .pf-summary p {
+    font-size: 14px;
+    margin-top: 5px;
+  }
+  .pf-figure-expand {
+    top: 4px;
+    right: 0;
+    width: 35px;
+    height: 35px;
+  }
+  .pf-art-tools button {
+    min-height: 37px;
+  }
+  .pf-art-split > div > span {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .pf-art-split {
+    gap: 12px;
+  }
+  .pf-service {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .pf-service .pf-action {
+    min-height: 32px;
+  }
+  .pf-tabs {
+    gap: 19px;
+  }
+  .pf-tabs button {
+    font-size: 14px;
+    min-height: 46px;
+  }
+  .pf-tabs .pf-all {
+    font-size: 13px;
+  }
+  .pf-bottom {
+    font-size: 13px;
+    justify-content: center;
+    align-items: center;
+  }
+  .pf-bottom > span {
+    font-size: 12px;
+  }
+  .pf-bottom .pf-queue-peek {
+    gap: 9px;
+  }
+  .pf-root .pf-queue-peek img {
+    width: 23px;
+    height: 23px;
+  }
+  .pf-pitem {
+    gap: 7px;
+  }
+  .pf-live-note {
+    margin-top: 9px;
+    line-height: 1.35;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .pf-live-note button {
+    text-align: left;
+  }
+}
+@media (max-width: 386px) {
+  .pf-nav {
+    gap: 6px;
+  }
+  .pf-nav .pf-film,
+  .pf-nav .pf-work {
+    padding-inline: 10px;
+  }
+  .pf-root {
+    --pf-pad: 3.7vw;
+  }
+  .pf-top h1 {
+    font-size: 27px;
+  }
+  .pf-qty input {
+    width: 28px;
+  }
+  .pf-toolbox {
+    gap: 9px;
+  }
+  .pf-tabs {
+    gap: 14px;
+  }
+  .pf-tabs button {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .pf-inputs .pf-pitem span {
+    font-size: 11px;
+  }
+  .pf-config > span > b {
+    max-width: 128px;
+  }
+  .pf-queue-peek > svg {
+    display: none;
+  }
+  .pf-pitem img {
+    width: 31px;
+    height: 31px;
+  }
+}
+@media (max-width: 355px) {
+  .pf-inputs .pf-pitem img,
+  .pf-inputs .pf-config svg,
+  .pf-toolbox .pf-action svg,
+  .pf-nav .pf-work svg {
+    display: none;
+  }
+  .pf-qty button {
+    width: 31px;
+  }
+  .pf-head {
+    gap: 8px;
+  }
+  .pf-head .cm-logo {
+    width: 85px;
+  }
+}
+@container pf-table (max-width:550px) {
+  .pf-headers {
+    font-size: 12px;
+  }
+  .pf-mini,
+  .pf-svc {
+    width: 41px;
+  }
+  .pf-rank .pf-design {
+    gap: 7px;
+  }
+  .pf-table .pf-rank .pf-arr-info strong {
+    font-size: 14px;
+  }
+  .pf-rank .pf-arr-info small {
+    font-size: 12px;
+  }
+  .pf-rank-row {
+    padding-inline: 8px 20px;
+  }
+  .pf-rank.pf-rank-row {
+    font-size: 14px;
+  }
+  .pf-rank .pf-final {
+    font-size: 1.07em;
+  }
+  .pf-headers :is(.pf-sort-postage, .pf-box-col) i {
+    width: 6px;
+    height: 6px;
+  }
+}
+@container pf-table (max-width:452px) {
+  .pf-rank-row,
+  .pf-carriers .pf-rank-row {
+    grid-template-columns: minmax(0, 1fr) 19% 16% 19%;
+    column-gap: 0.5%;
+    padding-inline: 6px 8px;
+  }
+  .pf-carriers .pf-rank-row {
+    grid-template-columns: minmax(0, 1fr) 16% 18% 20%;
+  }
+  .pf-rank.pf-rank-row {
+    font-size: 13px;
+  }
+  .pf-rank .pf-arr-info strong,
+  .pf-table .pf-rank .pf-arr-info strong {
+    font-size: 13px;
+    letter-spacing: -0.02em;
+  }
+  .pf-mini,
+  .pf-svc {
+    width: 36px;
+  }
+  .pf-rank .pf-design {
+    gap: 5px;
+  }
+  .pf-rank .pf-arr-info small {
+    font-size: 11px;
+  }
+  .pf-headers {
+    font-size: 11px;
+  }
+  .pf-sort {
+    gap: 3px;
+  }
+  .pf-headers :is(.pf-sort-postage, .pf-box-col) i,
+  .pf-dot-select {
+    display: none;
+  }
+  .pf-cost-line {
+    left: 46%;
+    right: 10px;
+    height: 3px;
+  }
+  .pf-cheap {
+    font-size: 10px;
+    right: 7px;
+    top: -8px;
+  }
+  .pf-carriers .pf-svc img {
+    width: 25px;
+    height: 25px;
+  }
+}
+@container pf-table (max-width:337px) {
+  .pf-rank.pf-rank-row {
+    font-size: 12px;
+  }
+  .pf-mini,
+  .pf-svc {
+    display: none;
+  }
+  .pf-headers {
+    font-size: 10.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-root *,
+  .pf-root *::after,
+  .pf-root *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}

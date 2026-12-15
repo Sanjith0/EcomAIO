@@ -74,7 +74,10 @@ function Exception({ t }) {
               <LogoTile name={o.channel} />
               <div>
                 <strong>{names[o.channel]}</strong>
-                <small>#{o.id}</small>
+                <small>
+                  #{o.id}
+                  {held ? ' · ' + o.qty + ' items' : ''}
+                </small>
               </div>
               <div>
                 {held ? 'FedEx 2Day' : o.carrier}
@@ -213,7 +216,7 @@ function Comparison({ t }) {
       <div className="cm-carton-info" style={fly(t, 32.43, 0.84)}>
         <span>3 × Trail Cooler</span>
         <IconArrowRight size={29} stroke={1.4} />
-        <span>{story.box.inside.join(' × ')} in</span>
+        <span>{story.box.inside.join(' × ')} in stock box</span>
       </div>
       <div
         className="cm-quote-table"
