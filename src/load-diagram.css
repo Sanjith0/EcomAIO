@@ -1,0 +1,141 @@
+.ld-plan {
+  color: var(--text);
+  container-type: inline-size;
+  min-width: 0;
+  width: 100%;
+  font-size: 14px;
+}
+.ld-toolbar,
+.ld-detail,
+.ld-mode,
+.ld-legend,
+.ld-legend span {
+  display: flex;
+  align-items: center;
+}
+.ld-toolbar,
+.ld-detail {
+  justify-content: space-between;
+  gap: 8px;
+}
+.ld-toolbar {
+  flex-wrap: wrap;
+}
+.ld-mode {
+  background: var(--soft);
+  padding: 3px;
+  border-radius: 8px;
+}
+.ld-mode button,
+.ld-toolbar select {
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 29px;
+  border-radius: 6px;
+  padding: 2px 13px;
+  cursor: pointer;
+}
+.ld-mode button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--card);
+  box-shadow: 0 1px 3px #15252220;
+}
+.ld-toolbar select {
+  color: var(--text);
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  min-height: 34px;
+  max-width: 100%;
+  padding: 4px 7px;
+}
+.ld-scene {
+  position: relative;
+  margin: 8px auto;
+  max-width: 580px;
+  padding-block: 13px;
+}
+.ld-scene svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ld-hatch,
+.ld-front {
+  position: absolute;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  pointer-events: none;
+}
+.ld-hatch {
+  bottom: 0;
+  left: 0;
+  color: var(--teal);
+}
+.ld-front {
+  right: 0;
+  top: 0;
+}
+.ld-carton {
+  cursor: pointer;
+  outline: none;
+}
+.ld-faces {
+  stroke: var(--card);
+}
+.ld-carton:hover .ld-faces,
+.ld-carton:focus-visible .ld-faces,
+.ld-carton[aria-pressed='true'] .ld-faces {
+  stroke: #143e42;
+  stroke-width: 2.5;
+}
+.ld-carton:focus-visible {
+  opacity: 1;
+}
+.ld-legend {
+  justify-content: center;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  padding: 7px 0 14px;
+}
+.ld-legend span {
+  gap: 6px;
+}
+.ld-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.ld-legend b {
+  color: var(--muted);
+  font: 12px var(--mono);
+}
+.ld-detail {
+  border-top: 1px solid var(--line);
+  min-height: 55px;
+  padding-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ld-detail strong {
+  color: var(--text);
+  font-family: var(--mono);
+  font-weight: 500;
+}
+.ld-detail button {
+  color: var(--teal);
+  padding: 8px 0 8px 8px;
+  cursor: pointer;
+}
+@container (width < 335px) {
+  .ld-legend {
+    column-gap: 11px;
+  }
+  .ld-mode button {
+    padding-inline: 10px;
+  }
+}

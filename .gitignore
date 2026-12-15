@@ -1,0 +1,26 @@
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+.vite/
+*.log
+
+# Machine-local configuration
+.env
+.env.*
+!.env.example
+.npmrc
+*.local
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Keep private preview assets and session exports out of source control.
+*.woff
+*.woff2
+*.otf
+*.ttf
+*wordmark*.svg
+/qa/
+/private/

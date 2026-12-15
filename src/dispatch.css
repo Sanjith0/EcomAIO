@@ -1,0 +1,344 @@
+.dispatch-heading,
+.trip-options,
+.cal-intro,
+.vehicle-summary,
+.vehicle-id,
+.trip-list,
+.route-point,
+.stop-icon,
+.packages-at summary,
+.manifest-row,
+.cal-block,
+.carrier-key,
+.cal-employee,
+.held-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dispatch-heading,
+.trip-options,
+.cal-intro,
+.vehicle-summary {
+  justify-content: space-between;
+}
+.vehicle-summary {
+  padding: 16px var(--pad);
+  gap: 16px;
+}
+.vehicle-id img {
+  width: 130px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.vehicle-id p,
+.vehicle-summary span {
+  font-size: var(--type-detail);
+  color: var(--muted);
+  margin-top: 4px;
+}
+.vehicle-summary > div:not(.vehicle-id) {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--rule);
+  padding-left: clamp(16px, 2.5vw, 36px);
+  min-width: 10%;
+  margin-block: 6px;
+  white-space: nowrap;
+}
+.vehicle-summary > div:last-child {
+  padding-right: 10px;
+}
+.vehicle-summary b {
+  font-size: var(--type-title);
+  letter-spacing: -0.02em;
+  line-height: 30px;
+  font-weight: 550;
+}
+.vehicle-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.trip-options {
+  align-items: flex-start;
+}
+.trip-list {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.trip-list button {
+  background: var(--card);
+  font-size: var(--type-small);
+  font-weight: 520;
+  border: 1px solid var(--line);
+  min-height: 38px;
+  padding: 7px 15px;
+}
+.trip-list button:hover:not([aria-pressed='true']) {
+  background: var(--soft);
+  border-color: var(--muted);
+}
+.trip-list button[aria-pressed='true'] {
+  background: #21302e;
+  color: white;
+  border-color: transparent;
+}
+.trip-list button span {
+  opacity: 0.83;
+  font-size: var(--type-detail);
+}
+.held-link {
+  font-size: var(--type-detail);
+  color: var(--warning);
+  padding: 10px 2px;
+  white-space: nowrap;
+  gap: 4px;
+}
+.load-grid {
+  grid-template-columns: minmax(0, 1.3fr) minmax(330px, 1fr);
+  align-items: stretch;
+}
+.load-badge {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  font-size: var(--type-detail);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.cargo-panel {
+  scroll-margin-top: 20px;
+}
+.cargo-panel .ld-plan {
+  margin-top: 16px;
+}
+.cargo-panel .ld-toolbar {
+  gap: 8px;
+}
+.cargo-panel .ld-scene {
+  margin: 4px 0;
+}
+.route-panel {
+  display: flex;
+  flex-direction: column;
+}
+.route-track {
+  padding: 24px 0 16px;
+  flex: 1;
+}
+.route-point {
+  align-items: flex-start;
+  gap: 14px;
+  position: relative;
+  background: white;
+}
+.route-point > .stop-icon {
+  border-radius: 100%;
+  border: 1px solid var(--line);
+  width: 42px;
+  height: 42px;
+  justify-content: center;
+  flex: none;
+  background: #fff;
+}
+.route-point > div + div {
+  flex: 1;
+  min-width: 0;
+}
+.route-point h3 {
+  font-size: 15px;
+}
+.route-point .spread {
+  margin-bottom: 4px;
+  align-items: baseline;
+}
+.route-point .spread span {
+  white-space: nowrap;
+  font-size: var(--type-detail);
+  font-weight: 530;
+}
+.route-point p,
+.leg {
+  font-size: var(--type-detail);
+  color: var(--muted);
+}
+.leg {
+  display: flex;
+  align-items: center;
+  position: relative;
+  padding-left: 55px;
+  height: 46px;
+}
+.leg::before {
+  content: '';
+  height: calc(100% - 4px);
+  position: absolute;
+  border-left: 1.5px dashed #c7ccc4;
+  left: 20px;
+}
+.packages-at {
+  margin-top: 5px;
+}
+.packages-at summary {
+  font-weight: 500;
+  gap: 4px;
+  font-size: var(--type-detail);
+  color: var(--text);
+  min-height: 26px;
+}
+.packages-at[open] summary > svg {
+  transform: rotate(90deg);
+}
+.packages-at > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.packages-at button {
+  padding: 5px 8px;
+  background: var(--soft);
+  font-family: var(--mono);
+  font-size: var(--type-micro);
+}
+.packages-at button[aria-pressed='true'] {
+  background: var(--text);
+  color: #fff;
+}
+.route-panel .footnote {
+  border-top: 1px solid var(--rule);
+  padding-top: 15px;
+}
+.manifest {
+  --mcols: 52px minmax(108px, 1.2fr) minmax(126px, 1.5fr) 1fr 94px;
+}
+.manifest-head,
+.manifest-item {
+  display: grid;
+  align-items: center;
+  text-align: left;
+  grid-template-columns: var(--mcols);
+  gap: 10px;
+}
+.manifest-head {
+  background: none;
+  margin: 16px 0 0;
+  padding: 10px 50px 10px 10px;
+}
+.manifest-row {
+  border-top: 1px solid var(--rule);
+  gap: 0;
+}
+.manifest-item {
+  flex: 1;
+  padding: 10px;
+  min-height: 52px;
+  border-radius: 8px;
+}
+.manifest-item .tag {
+  justify-self: start;
+}
+.manifest-item .row {
+  gap: 9px;
+}
+.manifest-row .icon-button {
+  width: 40px;
+}
+.manifest-row:hover {
+  background: #f7f9f6;
+}
+.manifest-row.active {
+  background: #e9f4f0;
+}
+.carrier-key {
+  gap: 8px;
+  font-weight: 500;
+}
+.carrier-key i {
+  height: 9px;
+  width: 9px;
+  border-radius: 3px;
+}
+.cal-tools {
+  margin: 20px 0;
+  padding: 20px 0;
+  border-block: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 0.9fr;
+  gap: 20px;
+}
+.cal-estimate {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+}
+.cal-estimate span {
+  color: var(--muted);
+  font-size: var(--type-detail);
+}
+.cal-estimate strong {
+  font-size: var(--type-title);
+  font-weight: 550;
+}
+.cal-intro {
+  margin-bottom: 16px;
+}
+.cal-block {
+  min-height: 72px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(88px, 1fr) minmax(100px, 1fr) 3.5fr 70px 18px;
+  padding: 12px 8px;
+  text-align: left;
+  border-radius: 8px;
+}
+.cal-agenda > * + * {
+  border-top: 1px solid var(--rule);
+}
+.cal-block:hover {
+  background: #f9faf6;
+}
+.cal-time,
+.cal-task {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cal-time span,
+.cal-task span,
+.cal-duration,
+.assigned {
+  font-size: var(--type-detail);
+  color: var(--muted);
+}
+.cal-employee {
+  font-weight: 510;
+  gap: 8px;
+}
+.initial {
+  height: 28px;
+  width: 28px;
+  border-radius: 50%;
+  background: #f4e4ce;
+  display: grid;
+  place-items: center;
+  color: #704c19;
+  font-size: var(--type-detail);
+}
+.initial.Sam {
+  background: #e2eef6;
+  color: #2a5471;
+}
+.cal-agenda details[open] .cal-block > svg {
+  transform: rotate(90deg);
+}
+.assigned {
+  padding: 2px 8px 18px;
+}
+.calendar .once {
+  margin-top: 12px;
+}
+.calendar .notice {
+  margin-bottom: 12px;
+}
