@@ -1,25 +1,6 @@
 import React, { useState } from 'react'
-import {
-  IconArrowUp,
-  IconArrowRight,
-  IconRotate,
-  IconArrowUpRight,
-  IconMessage,
-  IconCheck,
-  IconInfoCircle,
-} from '@tabler/icons-react'
-import {
-  I,
-  Next,
-  useShop,
-  Tag,
-  Brand,
-  ListLine,
-  Action,
-  RefLink,
-  Once,
-  imagePath,
-} from './core.jsx'
+import { IconArrowUp, IconArrowRight, IconRotate, IconArrowUpRight } from '@tabler/icons-react'
+import { I, Next, useShop, Brand, RefLink, Once, imagePath } from './core.jsx'
 import {
   names,
   stores,
@@ -29,7 +10,6 @@ import {
   best,
   original,
   typical,
-  heldId,
   clock,
   sourceLabel,
   units,
@@ -42,8 +22,8 @@ export function Guide({ source = false }) {
   const { go, open, playDemo, orders } = useShop()
   const demo = [
     [
-      'Watch the 54-second demo',
-      'Compare boxes, then review a separate order’s label and load plan. Your workspace stays as you left it.',
+      'Compare boxes and rates with Liveswarm',
+      'Run the comparison on your current order or start with #10482, two Trail Coolers going to Denver. Only you can approve the label.',
       () => playDemo(),
     ],
     [
@@ -53,13 +33,13 @@ export function Guide({ source = false }) {
     ],
     [
       'Review the high label quote',
-      'Compare delivery dates, then switch to Phone preview to approve it.',
+      'Compare services for the reserved box on #10482. Approve a label to add the order to the load plan.',
       () => open('review', 'rate'),
     ],
     [
-      'Fit three items in one box',
-      'Play the packing cutaway, compare split shipments and open the Uline draft.',
-      () => go('shipping'),
+      'Compare stock boxes for three items',
+      'Try a separate three-item example with Uline cartons. Compare one box with split shipments.',
+      () => go('finder', { settings: { qty: 3, mode: 'stock' } }),
     ],
     [
       'Locate a package in the Palisade',
@@ -73,7 +53,7 @@ export function Guide({ source = false }) {
     ],
     [
       'Review four outreach drafts',
-      'Compare creators, edit a pitch and approve it without sending.',
+      'Run Liveswarm in Creator Scout, compare creators and edit a pitch without sending it.',
       () => go('growth', { tab: 'scout' }),
     ],
   ]
@@ -132,9 +112,9 @@ export function Guide({ source = false }) {
         <p>
           See <RefLink url={stores.Amazon.url}>Amazon fulfillment</RefLink>,{' '}
           <RefLink url={stores.TikTok.url}>TikTok Shipping</RefLink> and{' '}
-          <RefLink url={stores.Walmart.url}>Pirate Ship label options</RefLink>. The source for each
-          carton, stop address and published vehicle volume is linked on its screen. Always verify
-          new prices and physical fit.
+          <RefLink url={stores.Walmart.url}>Pirate Ship label options</RefLink>. Catalog cartons use
+          sample Uline prices. Made-to-fit boxes use estimated material costs and do not consume
+          Uline cartons. Verify prices and physical fit before shipping.
         </p>
         <p>
           Catalog prices are a snapshot, not live checkout totals. The sample creator shortlist does
@@ -178,7 +158,7 @@ export function Ask() {
   const [question, ask] = useState('')
   const examples = [
     'Why is order #10482 on hold?',
-    'What box fits three items?',
+    'What stock box fits three items?',
     'How much did I spend on shipping?',
     'What goes on the second trip?',
     'Which creator should I reward?',
@@ -195,7 +175,7 @@ export function Ask() {
       const r = s.rate == null ? best : rateById(s.rate)
       return [
         s.rate == null
-          ? 'Order #10482 is on hold because ' +
+          ? 'Order #10482 has two Trail Coolers stacked in one box to Denver. It is on hold because ' +
             money(original.quote) +
             ' for FedEx 2Day is more than double the ' +
             money(typical) +
@@ -205,7 +185,7 @@ export function Ask() {
             best.service +
             ' would save ' +
             money(original.quote - best.quote) +
-            ' and still arrive by Dec 21.'
+            ' on the same box and still arrive by Dec 21.'
           : 'Order #10482 is approved at ' +
             money(r.quote) +
             ' for ' +

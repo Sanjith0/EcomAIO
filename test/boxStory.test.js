@@ -11,17 +11,91 @@ import {
   shortSize,
   stackWinsOnMaterials,
 } from '../src/packing/present.js'
-import { boxChapters, boxMarks, fitAt, fitStory } from '../src/studio/boxStory.js'
-import { duration, rateAt, story } from '../src/studio/story.js'
+import { heldId, initState, original, round, stats, todaysOrders } from '../src/model.js'
+import {
+  finishAt,
+  inspectors,
+  isReserved,
+  makeDesk,
+  previewIndex,
+  pricedAt,
+  ratesAt,
+  scanTimes,
+} from '../src/packing/desk.js'
 
-test('the episode and the interactive table price the same four layouts and sixteen services', () => {
-  const { single, pair, plans, examples, apart, saving, rateCount } = fitStory
-  assert.deepEqual(single, estimatePacking({ qty: 1 }).best)
-  assert.equal(single.total, 14.22)
-  assert.deepEqual(plans, compareSizes(defaults).plans)
-  assert.equal(rateCount, 16)
+test('the finder opens the held order by default but never attaches it to a manual estimate', () => {
+  assert.equal(makeDesk().orderId, heldId)
+  assert.equal(makeDesk({ settings: { ...defaults } }).orderId, null)
+  const order = todaysOrders(initState()).find(
+    (o) => o.stage === 'To pack' && o.qty === 1 && o.dest !== 0,
+  )
+  const desk = makeDesk({ order, settings: { qty: 12, dest: 0 }, tab: 'rates' })
+  assert.equal(desk.orderId, order.id)
+  assert.equal(desk.settings.qty, 1)
+  assert.equal(desk.settings.dest, order.dest)
+  assert.equal(desk.view, 'rates')
+  assert.equal(desk.pickRate, null)
+})
+
+test('only a matching reserved carton, order and eligible quote can enter label review', () => {
+  const held = todaysOrders(initState()).find((o) => o.id === heldId)
+  const { best, plans } = compareSizes(defaults)
+  for (const rate of best.rates) assert.equal(isReserved(held, defaults, best, rate), true)
+  for (const plan of plans.slice(1)) {
+    // Even the same UPS price cannot authorize a differently shaped box.
+    assert.equal(isReserved(held, defaults, plan, plan.rate), false)
+  }
+  for (const change of [
+    { lb: 4 },
+    { pad: 0.5 },
+    { dest: 1 },
+    { mode: 'stock' },
+    { stack: false },
+  ]) {
+    assert.equal(isReserved(held, { ...defaults, ...change }, best, best.rate), false)
+  }
+  for (const order of [null, { ...held, id: 'other' }, { ...held, fba: true }]) {
+    assert.equal(isReserved(order, defaults, best, best.rate), false)
+  }
+  for (const rate of [null, { ...best.rate, eligible: false }, { ...best.rate, quote: 0 }]) {
+    assert.equal(isReserved(held, defaults, best, rate), false)
+  }
+})
+
+test('Liveswarm scans available layouts and returns to the winner for carrier comparison', () => {
+  assert.ok(ratesAt < pricedAt && pricedAt < finishAt)
+  for (const count of [1, 2, 3, 4]) {
+    const agents = inspectors(count)
+    assert.equal(agents.length, 4)
+    for (const { start, end, clicks, track } of agents) {
+      assert.ok(start < end && end <= finishAt)
+      assert.ok(clicks.every((t) => start <= t && t <= end))
+      assert.ok(track.every(([t], i) => !i || track[i - 1][0] <= t))
+      for (const [t, selector] of track) {
+        const row = selector.match(/data-row="(\d+)"/)
+        if (row) assert.ok(Number(row[1]) < (t < ratesAt ? count : 4))
+      }
+    }
+    for (const [i, t] of scanTimes.slice(0, count).entries()) {
+      assert.equal(previewIndex(t, count), i)
+    }
+    for (const t of [null, ratesAt, pricedAt, finishAt]) assert.equal(previewIndex(t, count), 0)
+  }
+})
+
+test('the held order compares four layouts and sixteen services at its own destination', () => {
+  const order = todaysOrders(initState()).find((o) => o.id === heldId)
+  const {
+    plans,
+    best: pair,
+    singles: apart,
+  } = compareSizes({ ...defaults, qty: order.qty, dest: order.dest })
+  assert.equal(order.qty, 2)
+  assert.equal(estimatePacking({ qty: 1 }).best.total, 14.22)
+  assert.equal(plans.flatMap((p) => p.rates).length, 16)
   assert.equal(pair, plans[0])
   assert.equal(apart, plans.at(-1))
+  const examples = [plans[2], plans[1], pair, apart]
   assert.deepEqual(
     examples.map((p) => [shapeText(p), shortSize(p), p.postage, p.materials, p.total]),
     [
@@ -37,7 +111,7 @@ test('the episode and the interactive table price the same four layouts and sixt
   )
   assert.equal(pair.rate.carrier, 'UPS')
   assert.equal(apart.rate.carrier, 'USPS')
-  assert.equal(saving, 5.49)
+  assert.equal(round(apart.total - pair.total), 5.49)
   assert.equal(
     comparisonText(pair.total, apart, pair.total, 2, 'total'),
     'Save $5.49 vs. $28.44 shipped separately.',
@@ -107,29 +181,28 @@ test('a short carton and a missed deadline have different outcomes and neither f
   )
 })
 
-test('packing shortcuts select their own quantity and never merge a two-item estimate with the held label', () => {
-  assert.deepEqual(
-    boxChapters.map((c) => c.start),
-    [0, 6, 15, 29, 42],
-  )
-  assert.deepEqual(
-    boxChapters.map((c) => c.page),
-    ['finder', 'finder', 'finder', 'shipping', 'dispatch'],
-  )
-  assert.deepEqual(
-    boxChapters.slice(0, 3).map((c) => c.settings.qty),
-    [1, 2, 2],
-  )
-  assert.equal(boxChapters[2].tab, 'rates')
-  assert.ok(boxChapters[2].title.includes('$5.49'))
-  assert.ok(boxChapters[3].description.includes(story.saving))
-  assert.equal(story.order.qty, 3)
-  assert.equal(story.order.stage, 'On hold')
-  assert.equal(fitAt.length, fitStory.examples.length)
-  assert.ok(fitAt.every((t) => t >= 6 && t < 15 && boxMarks.clicks.includes(t)))
-  assert.equal(boxMarks.clicks.at(-1), rateAt)
-  assert.ok([...boxMarks.events, ...boxMarks.clicks].every((t) => t >= 0 && t < duration))
-  assert.deepEqual(boxMarks.types, [])
+test('comparing alternate boxes never books postage or combines the two savings baselines', () => {
+  const state = initState()
+  const orders = todaysOrders(state)
+  const held = orders.find((o) => o.id === heldId)
+  const { best, singles } = compareSizes(defaults)
+  const fedex = best.rates.find((r) => r.index === original.index)
+  assert.equal(held.cost, fedex.quote)
+  assert.equal(round(fedex.quote + best.materials), 51.36)
+  assert.equal(round(fedex.quote - best.postage), 28.41)
+  assert.equal(round(singles.total - best.total), 5.49)
+
+  const rush = compareSizes({ ...defaults, days: 2 })
+  assert.equal(rush.best.rate.index, original.index)
+  assert.equal(rush.best.total, 51.36)
+  assert.equal(held.stage, 'On hold')
+  assert.equal(state.rate, null)
+  const before = stats(todaysOrders(state))
+  assert.equal(before.holds, 48.32)
+  assert.equal(before.spend, 1028.52)
+  const after = stats(todaysOrders({ ...state, rate: best.rate.index }))
+  assert.equal(after.spend, round(before.spend + best.postage))
+  assert.equal(after.holds, 0)
 })
 
 test('guided packing answers read the quantity, not the 15 × 12 × 10 item dimensions', () => {

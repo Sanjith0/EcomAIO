@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react'
+import { cartonWave } from './cartonWave.js'
 
 const { min, max, sin, cos, PI } = Math
 const clamp = (n, a = 0, b = 1) => min(b, max(a, n))
@@ -7,9 +8,8 @@ const smooth = (n, a = 0, b = 1) => {
   return u * u * (3 - 2 * u)
 }
 const many = (n, fn) => Array.from({ length: n }, (_, i) => fn(i))
-const shell = '#fff0c5'
-const chalk = '#e3fff4'
-const mint = '#b6f0dc'
+const chalk = '#263438'
+const mint = '#087c79'
 const mono = '"Geist Mono Variable", ui-monospace, monospace'
 
 function brushes(ctx) {
@@ -92,13 +92,44 @@ function fibres(cloth) {
   })
 }
 
+// A separable penumbra texture, projected like a physical footprint. Three
+// progressively tighter prints give the contact edge and the soft cast shadow
+// without rebuilding canvas blur filters every time the camera turns.
+function shadowMap() {
+  return map('shadow', 192, 192, (ctx) => {
+    const falloff = (v) => smooth(min(v, 192 - v), 0, 57)
+    const image = ctx.createImageData(192, 192)
+    for (let y = 0; y < 192; y++)
+      for (let x = 0; x < 192; x++) {
+        const i = (y * 192 + x) * 4
+        image.data[i] = 35
+        image.data[i + 1] = 44
+        image.data[i + 2] = 47
+        image.data[i + 3] = 255 * falloff(x) * falloff(y)
+      }
+    ctx.putImageData(image, 0, 0)
+  })
+}
+
+function cardboard(colors, flap) {
+  return map('card' + colors.join(''), 500, 280, (ctx) => {
+    const { rect, gradient } = brushes(ctx)
+    rect(0, 0, 500, 280, gradient(0, 0, 30, 280, ...colors))
+    ctx.globalAlpha = 0.77
+    ctx.drawImage(fibres(false), 0, 0, 500, 280)
+    if (!flap) return
+    rect(0, 0, 500, 19, gradient(0, 0, 0, 19, '#6b3a168c', '#82492300'))
+    rect(0, 249, 500, 31, gradient(0, 249, 0, 280, '#fff6df00', '#fff6df38'))
+  })
+}
+
 // Protected retail packs. The broad face and lid share webbing anchor points;
 // zipper teeth, fabric folds and woven straps stay attached in local UV space.
 const palettes = [
-  ['#c1c786', '#a6ad68', '#777f41', '#596431', '#384225'],
-  ['#adcfc9', '#7db4aa', '#437f7a', '#325b5e', '#243c40'],
-  ['#ebbe8e', '#dc965b', '#b76c3e', '#8b4c33', '#4f372c'],
-  ['#c5cddd', '#94a4c2', '#647594', '#454f71', '#2b344b'],
+  ['#b8bc87', '#9a9f62', '#737943', '#51582e', '#303822'],
+  ['#f7bd88', '#e57d40', '#c65520', '#9d3e16', '#592816'],
+  ['#eee3cd', '#decaac', '#c0a47e', '#937754', '#4c4134'],
+  ['#9da78d', '#798969', '#435540', '#2a3d33', '#1b2b23'],
 ]
 function packFace(sku, face) {
   return map(sku + face, 640, 480, (ctx) => {
@@ -128,7 +159,8 @@ function packFace(sku, face) {
     )
     rect(0, 0, 32, 480, gradient(0, 0, 32, 0, '#11190d70', '#fefbd829', '#ffffff00'))
     rect(602, 0, 38, 480, gradient(602, 0, 640, 0, '#0e130900', '#15180b60'))
-    if (side) rect(0, 0, 640, 480, '#0b131c38')
+    if (side) rect(0, 0, 640, 480, '#0b131c42')
+    rect(0, 0, 640, 480, gradient(0, 0, 0, 480, '#fffdeb1a', '#ffffff00', '#100e0921'))
     const web = (x, y, w, h) => {
       rect(x - 6, y, w + 13, h, '#11151063', 4)
       rect(
@@ -236,7 +268,7 @@ function packFace(sku, face) {
   })
 }
 
-function draw(ctx, carton, progress, angle, explode, product) {
+function draw(ctx, carton, progress, angle, explode, product, mesh) {
   const {
     inside: [L, W, H],
     grid: [nx, ny, nz],
@@ -245,10 +277,10 @@ function draw(ctx, carton, progress, angle, explode, product) {
   } = carton
   const count = min(units, nx * ny * nz)
   const sku = Math.abs(Math.floor(product)) % palettes.length || 0
-  const { path, gradient, rect, wash } = brushes(ctx)
+  const { path, rect } = brushes(ctx)
   ctx.clearRect(0, 0, 1000, 750)
   ctx.lineCap = ctx.lineJoin = 'round'
-  ctx.imageSmoothingQuality = 'medium'
+  ctx.imageSmoothingQuality = 'low'
   const wide = L >= W
   const turn = wide ? 32 : 58
   const az = (clamp(turn + angle, 12, 78) * PI) / 180
@@ -268,18 +300,20 @@ function draw(ctx, carton, progress, angle, explode, product) {
   const cols = min(nx, count),
     rows = min(ny, Math.ceil(count / nx)),
     layers = Math.ceil(count / (nx * ny))
+  const [thickness, breadth, length] = [a, b, c].sort((u, v) => u - v)
   const strideX = a * (1 + 0.18 * spread),
     strideY = b * (1 + 0.18 * spread)
   const baseX = (L - a - (cols - 1) * strideX) / 2
   const baseY = (W - b - (rows - 1) * strideY) / 2
-  const rise = (H * 0.48 + c * 0.62) * spread
+  const clearance = max(0, min(L - cols * a, W - rows * b, H - layers * c) / 2)
+  const pad = clamp(carton.pad ?? 0, 0, clearance)
+  const rise = (H + 0.15 * c - pad) * spread
   const gap = c * 0.29 * spread
 
   // Solve the framing in projected inches. Leave fixed screen-space gutters
   // for the three rulers even with a tall carton or a fully exploded stack.
   const width = L * ux + W * uy
   const depth = L * uy + W * ux
-  const rim = max(open * ux, open * uy)
   const back = max(lip * ux, lip * uy) * slope + flapRise * lift
   const over = max(0, -baseX) * ux + max(0, -baseY) * uy
   const outside = max(0, -baseX) * uy + max(0, -baseY) * ux
@@ -287,13 +321,37 @@ function draw(ctx, carton, progress, angle, explode, product) {
     H * lift + back,
     (max(H + 1.15 * c * show, layers * c) + rise + gap * (layers - 1)) * lift + outside * slope,
   )
-  const scale = min(792 / width, 935 / (width + 2 * max(rim, over)), 623 / (depth * slope + apex))
+  const dimension = (value) => {
+    const number = Number(value.toFixed(2)) + '″'
+    const size = number.length > 5 ? 30 : 34
+    ctx.font = '600 ' + size + 'px ' + mono
+    return { value, number, size, half: ctx.measureText(number).width * 0.5 }
+  }
+  const heightMark = dimension(H)
+  const nearLeft = max(open * ux, lip * uy, over)
+  const nearRight = max(open * uy, lip * ux, over)
+  const safeRight = 963 - 2 * heightMark.half
+  const scale = min(
+    792 / width,
+    464 / (width / 2 + nearLeft),
+    (safeRight - 24) / (width + nearLeft + nearRight),
+    (safeRight - 78) / (width + nearRight),
+    623 / (depth * slope + apex),
+  )
+  const centerX = min(488, safeRight - (width / 2 + nearRight) * scale)
   const centerY = 28 + (635 - (depth * slope + apex) * scale) / 2 + apex * scale
-  const point = (x, y, z) => [
-    488 + scale * ((x - L / 2) * ux - (y - W / 2) * uy),
-    centerY + scale * (((L - x) * uy + (W - y) * ux) * slope - z * lift),
-  ]
-  const floor = (x, y) => point(L / 2 + x, W / 2 + y, -0.24)
+  const point = (x, y, z) => {
+    const projected = [
+      centerX + scale * ((x - L / 2) * ux - (y - W / 2) * uy),
+      centerY + scale * (((L - x) * uy + (W - y) * ux) * slope - z * lift),
+    ]
+    if (mesh) projected.world = [x, y, z]
+    return projected
+  }
+  const floor = (x, y) => point(L / 2 + x, W / 2 + y, -3 / scale)
+  const surface = mesh
+    ? cartonWave(ctx, mesh, carton.inside, scale, H + flapRise, apex / lift)
+    : (o, u, v, kind, material) => material()
   const plane = (o, right, down, w, h, paint) => {
     ctx.save()
     ctx.transform(
@@ -313,62 +371,64 @@ function draw(ctx, carton, progress, angle, explode, product) {
     ctx.textAlign = 'center'
     ctx.fillText(label, x, y)
   }
-  // A quiet polar registration grid and floor shadow under the carton.
-  wash([490, 392], 490, 362, '#3e958348')
-  const spacing = clamp(92 / scale, 3, 18)
-  const limit = spacing * 12
-  for (let i = -9; i <= 9; i++) {
-    const k = i * spacing
-    path([floor(k, -limit), floor(k, limit)], '#abe6d62b', 1.13)
-    path([floor(-limit, k), floor(limit, k)], '#abe6d62b', 1.13)
-    for (let j = -8; j <= 8; j++) {
-      const [x, y] = floor(k, j * spacing)
-      rect(x - 1.55, y - 1.55, 3.1, 3.1, '#c4f6eb88')
+  const guides = 1 - smooth(mesh, 0.02, 0.32)
+  if (guides) {
+    ctx.save()
+    const spacing = 49 / scale
+    ctx.fillStyle = '#3e7779'
+    for (let i = -13; i <= 13; i++)
+      for (let j = -13; j <= 13; j++) {
+        const [x, y] = floor(i * spacing, j * spacing)
+        const r = Math.hypot((x - 494) / 490, (y - centerY + 28) / 255)
+        if (r > 1 || y >= 750) continue
+        ctx.globalAlpha = guides * 0.32 * (1 - smooth(r, 0.53, 1)) * smooth(750 - y, 0, 74)
+        ctx.beginPath()
+        ctx.arc(x, y, 1.52, 0, PI * 2)
+        ctx.fill()
+      }
+    ctx.restore()
+  }
+  plane(floor(0, 0), floor(L, 0), floor(0, W), 1, 1, () => {
+    for (const [size, alpha, shift] of [
+      [2, 0.13, 0.06],
+      [1.53, 0.2, 0.015],
+      [1.25, 0.37, 0],
+    ]) {
+      ctx.globalAlpha = alpha * (1 - 0.8 * mesh)
+      const extent = min(size, (2 * centerX - 20) / (scale * width) - shift * 2)
+      ctx.drawImage(shadowMap(), -extent / 2 - shift, -extent / 2 + shift / 2, extent, extent)
     }
-  }
-  for (const r of [1, 1.026]) {
-    if (r !== 1) ctx.setLineDash([2, 9])
-    const radius = Math.hypot(L, W) * 0.65 * r
-    path(
-      many(129, (i) => floor(radius * cos((i * PI) / 64), radius * sin((i * PI) / 64))),
-      '#c0e3d747',
-      1.05,
-    )
-    ctx.setLineDash([])
-  }
-  plane(floor(0, 0), floor(L, 0), floor(0, W), 1, 1, () => wash([0, 0], 0.96, 0.96, '#000605f7'))
-  ctx.save()
-  ctx.globalCompositeOperation = 'destination-in'
-  for (const [x, y] of [
-    [1000, 0],
-    [0, 750],
-  ]) {
-    const g = ctx.createLinearGradient(0, 0, x, y)
-    for (const [f, v] of [
-      [0, '#0000'],
-      [0.16, '#000'],
-      [0.84, '#000'],
-      [1, '#0000'],
-    ])
-      g.addColorStop(f, v)
-    rect(0, 0, 1000, 750, g)
-  }
-  ctx.restore()
+  })
 
-  function panel(o, right, down, colors, edge, alpha = 1, flap = false) {
+  function panel(o, right, down, colors, edge, kind, alpha = 1) {
     const last = [right[0] + down[0] - o[0], right[1] + down[1] - o[1]]
-    plane(o, right, down, 500, 280, () => {
-      ctx.globalAlpha = alpha
-      rect(0, 0, 500, 280, gradient(0, 0, 32, 280, ...colors))
-      ctx.globalAlpha = alpha * 0.8
-      ctx.drawImage(fibres(false), 0, 0, 500, 280)
+    const flap = kind === 'leaf' || kind === 'fold'
+    surface(o, right, down, kind, () => {
+      plane(o, right, down, 500, 280, () => {
+        ctx.globalAlpha = alpha
+        ctx.drawImage(cardboard(colors, flap), 0, 0)
+      })
+      path([o, right, last, down, o], edge, flap ? 1.65 : 1.3)
       if (flap) {
-        rect(0, 0, 500, 11, gradient(0, 0, 0, 11, '#78441c7a', '#82492300'))
-        rect(0, 265, 500, 15, gradient(0, 265, 0, 280, '#fff6df00', '#fff6df42'))
+        path([down, last], alpha === 1 ? '#9c612f' : '#a77948ba', 3.1)
+        path([down, last], '#ffdead', 1.58)
+        path([o, right], '#ffe5b7ee', 2)
+      } else if (kind === 'wall') {
+        // Shallow, intact lower rail and a thin cut edge on each upright.
+        path([o, down, last, right], '#965f30ca', 3.8)
+        path([o, down, last, right], '#ffe6bd', 1.9)
+        path([down, last], '#825224', 9)
+        path([down, last], '#e4aa69', 6)
+        path(
+          [
+            [down[0], down[1] - 2],
+            [last[0], last[1] - 2],
+          ],
+          '#ffdfab',
+          2,
+        )
       }
     })
-    path([o, right, last, down, o], edge, flap ? 1.75 : 1.35)
-    if (flap) path([down, last], shell + (alpha === 1 ? 'b8' : '74'), alpha === 1 ? 2.5 : 1.7)
   }
   const left = point(0, W, 0),
     right = point(L, 0, 0),
@@ -377,32 +437,37 @@ function draw(ctx, carton, progress, angle, explode, product) {
     rightTop = point(L, 0, H),
     frontTop = point(0, 0, H),
     rearTop = point(L, W, H)
-  panel(origin, right, left, ['#895234', '#5f3c25'], '#d79c68')
-  panel(leftTop, rearTop, left, ['#c58a54', '#88502c', '#583821'], '#c49469')
-  panel(rightTop, rearTop, right, ['#ae754a', '#854f2d', '#472e20'], '#c59468')
+  panel(origin, right, left, ['#b47742', '#744c2c'], '#ad7447', 'inner')
+  panel(leftTop, rearTop, left, ['#c78f5d', '#a26739', '#714626'], '#915b30', 'inner')
+  panel(rightTop, rearTop, right, ['#b37a4b', '#8f542d', '#583623'], '#95592e', 'inner')
   panel(
     rightTop,
     rearTop,
     point(L + lip, 0, H + flapRise),
-    ['#b47a47', '#d39b61', '#edbb83'],
-    '#f9cc92',
-    1,
-    true,
+    ['#a66637', '#cd925a', '#dfab72'],
+    '#a8733d',
+    'leaf',
   )
   panel(
     leftTop,
     rearTop,
     point(0, W + lip, H + flapRise),
-    ['#cf8b50', '#edb673', '#ffdb9e'],
-    '#ffdb9d',
-    1,
-    true,
+    ['#c7854a', '#e4ae71', '#efc489'],
+    '#b87937',
+    'leaf',
   )
+  if (pad > 0) {
+    const top = point(0, 0, pad)
+    const foam = ['#fffdf4', '#e0d9c8']
+    panel(top, point(L, 0, pad), point(0, W, pad), foam, '#cdc5b0', 'inner')
+    panel(point(0, W, pad), top, left, foam, '#c8bfaa', 'inner')
+    panel(top, point(L, 0, pad), origin, foam, '#dad1bf', 'inner')
+  }
 
   const packs = many(count, (i) => {
     const k = Math.floor(i / (nx * ny))
     const j = Math.floor(i / nx) % ny
-    return { i, k, x: baseX + (i % nx) * strideX, y: baseY + j * strideY, z: k * c }
+    return { i, k, x: baseX + (i % nx) * strideX, y: baseY + j * strideY, z: pad + k * c }
   })
   // Orthographic far-to-near order, including partial top layers. Each
   // vertical column is packed bottom-up, never through a supporting unit.
@@ -414,13 +479,15 @@ function draw(ctx, carton, progress, angle, explode, product) {
     const drop = (1 - smooth(stage)) * (H + 0.15 * c - z)
     const base = z + drop + rise + k * gap
     const pos = (u, v, q) => point(x + u * a, y + v * b, base + q * c)
+    const homeX = (L - a * cols) / 2 + (i % nx) * a
+    const homeY = (W - b * rows) / 2 + (Math.floor(i / nx) % ny) * b
     ctx.save()
     ctx.globalAlpha = smooth(stage, 0, 0.26)
-    if (spread > 0) {
+    if (spread > 0 && guides) {
       ctx.setLineDash([6, 7])
-      ctx.globalAlpha *= spread
-      path([point(x, y, z), pos(0, 0, 0)], mint, 1.3)
-      path([point(x + a, y, z), pos(1, 0, 0)], mint, 1.3)
+      ctx.globalAlpha *= spread * guides * 0.58
+      path([point(homeX, homeY, z), pos(0, 0, 0)], mint, 1.3)
+      path([point(homeX + a, homeY, z), pos(1, 0, 0)], mint, 1.3)
       ctx.setLineDash([])
       ctx.globalAlpha = smooth(stage, 0, 0.26)
     }
@@ -429,10 +496,13 @@ function draw(ctx, carton, progress, angle, explode, product) {
       r = pos(1, 0, 1),
       rear = pos(1, 1, 1)
     const edge = [l, rear, r, pos(1, 0, 0), pos(0, 0, 0), pos(0, 1, 0)]
-    const ground = (u, v) => point(x + a * u, y + b * v, z + k * gap + (k ? rise - gap : 0))
-    plane(ground(0, 0), ground(1, 0), ground(0, 1), 1, 1, () =>
-      wash([0.5, 0.5], 0.92, 0.92, '#1a100bc7'),
-    )
+    const ground = (u, v) =>
+      point((k ? x : homeX) + a * u, (k ? y : homeY) + b * v, z + k * gap + (k ? rise - gap : 0))
+    if (guides)
+      plane(ground(0, 0), ground(1, 0), ground(0, 1), 1, 1, () => {
+        ctx.globalAlpha *= guides * (0.48 - spread * 0.29)
+        ctx.drawImage(shadowMap(), -0.15, -0.15, 1.3, 1.3)
+      })
     const round = scale * min(a, b, c) * 0.093
     const towards = (p, q) => {
       const f = round / Math.hypot(q[0] - p[0], q[1] - p[1])
@@ -447,44 +517,48 @@ function draw(ctx, carton, progress, angle, explode, product) {
       ctx.quadraticCurveTo(...p, ...after)
     })
     ctx.closePath()
-    ctx.fillStyle = '#26352a'
-    ctx.fill()
-    ctx.strokeStyle = '#101607bd'
-    ctx.lineWidth = 3
-    ctx.stroke()
     ctx.clip()
-    const face = (o, u, v, kind) => {
-      plane(o, u, v, 640, 480, () => {
-        ctx.drawImage(packFace(sku, kind), 0, 0)
-        if (kind === 'front') {
-          // Numbered stock patch is attached to the most visible vertical
-          // face, so stacked units can still be counted from the bottom.
-          rect(224, 210, 195, 163, '#070f0b50', 12)
-          rect(220, 204, 195, 163, '#fff7dd', 9)
-          text(String(i + 1).padStart(2, '0'), 318, 269, 113, '#182820')
-          for (let j = 0; j < 32; j++)
-            rect(237 + 5 * j, 328, j % 4 === 0 ? 4 : j % 3 === 0 ? 1.5 : 2.6, 24, '#26312a')
-        }
+    // Follow the physical orientation of the stock, including on its side.
+    // The inventory tag stays upright on the broad visible carton face.
+    const face = (o, u, v, normal, across, label, top = false) => {
+      const kind = normal === thickness ? 'top' : normal === breadth ? 'front' : 'side'
+      const flip = across !== (kind === 'side' ? breadth : length)
+      surface(o, u, v, top ? 'lid' : 'pack', () => {
+        const end = [u[0] + v[0] - o[0], u[1] + v[1] - o[1]]
+        plane(o, u, v, 640, 480, () => {
+          ctx.save()
+          // If the narrow axis points along Y, the lid is at the far
+          // end of this UV axis. Turn the adjoining zippers towards it.
+          if (b === thickness && kind !== 'top') {
+            if (top) ctx.transform(-1, 0, 0, -1, 640, 480)
+            else ctx.transform(0, 480 / 640, -640 / 480, 0, 640, 0)
+          } else if (flip) ctx.transform(0, -480 / 640, 640 / 480, 0, 0, 480)
+          ctx.drawImage(packFace(sku, kind), 0, 0)
+          ctx.restore()
+          if (top) rect(0, 0, 640, 480, '#fffbde16')
+          if (label) {
+            rect(224, 210, 195, 163, '#070f0b50', 12)
+            rect(220, 204, 195, 163, '#fffef6', 9)
+            text(String(i + 1).padStart(2, '0'), 318, 269, 113, '#182820')
+            for (let j = 0; j < 32; j++)
+              rect(237 + 5 * j, 328, j % 4 === 0 ? 4 : j % 3 === 0 ? 1.5 : 2.6, 24, '#26312a')
+          }
+        })
+        path([v, o, u], top ? '#fff6cb8c' : '#e7eec356', 1.65)
+        path([v, end, u], top ? '#fff6cb80' : '#1b1a118e', 2)
       })
     }
-    face(l, front, pos(0, 1, 0), wide ? 'side' : 'front')
-    face(front, r, pos(0, 0, 0), wide ? 'front' : 'side')
-    if (wide) face(l, rear, front, 'top')
-    else face(rear, r, l, 'top')
-    path([l, front, r], '#fff6cb99', 2)
-    path([front, pos(0, 0, 0)], '#e7eec356', 1.6)
+    face(l, front, pos(0, 1, 0), a, b, !wide)
+    face(front, r, pos(0, 0, 0), b, a, wide)
+    face(l, rear, front, c, a, false, true)
     ctx.restore()
   }
 
   // The front pair of flaps and walls remain translucent. Only the folded
   // board edges are solid, leaving every row and level visible at rest.
-  const cut = ['#fac38c', '#a1613b']
-  panel(leftTop, frontTop, left, cut, '#f6daaba8', 0.09)
-  panel(frontTop, rightTop, origin, cut, '#fff1c5c9', 0.075)
-  path([left, origin, right], '#875430', 8)
-  path([left, origin, right], '#ffcf91', 4)
-  path([left, leftTop, frontTop, rightTop, right], '#ffda9dd9', 2.4)
-  path([origin, frontTop], '#ffe1acce', 2)
+  const cut = ['#f5cc90', '#ba824a']
+  panel(leftTop, frontTop, left, cut, '#cc9056', 'wall', 0.065)
+  panel(frontTop, rightTop, origin, cut, '#d2954f', 'wall', 0.055)
   // Keep the two near leaves below the rim but above the numbered patches,
   // even on wide, shallow cartons. The far leaves remain fully opaque.
   const nearHeight = (dir) =>
@@ -493,22 +567,23 @@ function draw(ctx, carton, progress, angle, explode, product) {
     leftTop,
     frontTop,
     point(-open, W, nearHeight(uy)),
-    ['#e6a460', '#ffd89b'],
-    '#f0c5848c',
-    0.105,
-    true,
+    ['#ce8747', '#eab270'],
+    '#ab6a2caa',
+    'fold',
+    0.23,
   )
   panel(
     frontTop,
     rightTop,
     point(0, -open, nearHeight(ux)),
-    ['#f2b36c', '#ffcf89'],
-    '#f9ca8d8a',
-    0.115,
-    true,
+    ['#e6ae6e', '#efb971'],
+    '#a86c36a6',
+    'fold',
+    0.205,
   )
 
-  function measure(start, end, dx, dy, value) {
+  if (!guides) return
+  function measure(start, end, dx, dy, { value, number, size, half }) {
     const x = end[0] - start[0],
       y = end[1] - start[1],
       span = Math.hypot(x, y)
@@ -516,36 +591,45 @@ function draw(ctx, carton, progress, angle, explode, product) {
       start[0] + dx + f * x + (offset * y) / span,
       start[1] + dy + f * y - (offset * x) / span,
     ]
-    const number = Number(value.toFixed(2)) + '″'
-    const size = number.length > 5 ? 29 : 33
-    ctx.font = '600 ' + size + 'px ' + mono
-    const half = ctx.measureText(number).width * 0.5
-    const gap = min(0.44, (half + 12) / span)
+    if (x) {
+      const space = half + 12 - (dy - 20) * Math.abs(x / y)
+      dx = Math.sign(dx) * max(Math.abs(dx), space)
+    }
+    const gap = ((Math.abs(x) * half + Math.abs(y) * 17) / span + 10) / span
+    // Slide short labels out along the ruler normal, without jumping to
+    // a different position when a projected edge turns nearly end-on.
+    const short = smooth(gap, 0.32, 0.43)
+    const reach = (Math.abs(y) * half + Math.abs(x) * 18) / span + 13
+    if (x) dy -= (dy - 29) * short
+    else dx -= half * short
     for (const i of [0, 1]) {
       const [u, v] = at(i)
-      path([i ? end : start, at(i)], '#b4ded16b', 1.5)
-      rect(u - 3.4, v - 3.4, 6.8, 6.8, mint, 3.4)
+      path([i ? end : start, at(i)], '#819597b3', 1.45)
+      rect(u - 3.7, v - 3.7, 7.4, 7.4, mint, 3.7)
     }
-    path([at(0), at(0.5 - gap)], mint, 1.6)
-    path([at(0.5 + gap), at(1)], mint, 1.6)
+    const space = gap * (1 - smooth(short, 0.89, 1))
+    path([at(0), at(0.5 - space)], '#495c60', 1.65)
+    path([at(0.5 + space), at(1)], '#495c60', 1.65)
     const every = max(1, Math.ceil((value * 5) / span))
     for (let tick = every; tick < value; tick += every) {
       const u = tick / value
-      if (Math.abs(u - 0.5) < gap) continue
-      path([at(u), at(u, tick % 4 ? 5 : 10)], '#bceadbc2', 1.35)
+      if (Math.abs(u - 0.5) < space) continue
+      path([at(u), at(u, (x ? 1 : -1) * (tick % 4 ? 5 : 10))], '#4b696a', 1.45)
     }
     ctx.save()
-    ctx.shadowColor = '#041916'
-    ctx.shadowBlur = 7
-    const [tx, ty] = at(0.5)
+    const [tx, ty] = at(0.5, x ? -reach * short : (half + 12) * short)
     const labelX = clamp(tx, half + 12, 988 - half)
-    wash([labelX, ty], half + 25, 29, '#041916e6')
-    text(number, labelX, ty, size, chalk)
+    const edge = x && Math.abs(labelX - tx) > 1
+    const labelY = min(723, edge ? max(start[1], end[1]) + dy + 28 : ty)
+    text(number, labelX, labelY, size, chalk)
     ctx.restore()
   }
-  measure(left, origin, -44, 48, W)
-  measure(origin, right, 30, 55, L)
-  measure(rightTop, right, 61, 0, H)
+  ctx.save()
+  ctx.globalAlpha = guides
+  measure(left, origin, -46, 44, dimension(W))
+  measure(origin, right, 38, 49, dimension(L))
+  measure(rightTop, right, max(72, nearRight * scale + heightMark.half + 12), 0, heightMark)
+  ctx.restore()
 }
 
 export function PackModel({
@@ -553,6 +637,7 @@ export function PackModel({
   progress = 1,
   angle = 0,
   explode = 0,
+  mesh = 0,
   product = 0,
   className = '',
 }) {
@@ -560,8 +645,8 @@ export function PackModel({
   useLayoutEffect(() => {
     const ctx = ref.current.getContext('2d')
     ctx.setTransform(1.6, 0, 0, 1.6, 0, 0)
-    draw(ctx, carton, progress, angle, explode, product)
-  }, [carton, progress, angle, explode, product])
+    draw(ctx, carton, progress, angle, explode, product, clamp(mesh))
+  }, [carton, progress, angle, explode, product, mesh])
   return (
     <canvas
       ref={ref}

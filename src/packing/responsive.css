@@ -1,727 +1,761 @@
-@media (min-width: 951px) and (max-height: 1160px) {
-  .pf-head {
-    min-height: 8.1svh;
-  }
-  .pf-top {
-    padding-block: 2.07svh;
-  }
-  .pf-top h1 {
-    font-size: clamp(34px, min(3.1vw, 4.7svh), 54px);
-  }
+@container desk (max-width: 1050px) {
   .pf-inputs {
-    padding-block: 1.28svh;
+    grid-template-columns: 1.02fr 1fr 1fr 1.02fr;
   }
-  .pf-main-result {
-    padding-block: 2.48svh;
-  }
-  .pf-tabs {
-    margin-top: 1.75svh;
-  }
-  .pf-tabs button {
-    min-height: 4.95svh;
-  }
-  .pf-table {
-    --pf-ypad: 1svh;
-  }
-  .pf-mini {
-    width: min(3.8vw, 5.9svh);
-  }
-  .pf-figure-frame {
-    max-width: min(760px, 61.5svh);
-  }
-  .pf-summary h2 {
-    font-size: clamp(44px, min(4vw, 6.1svh), 71px);
-  }
-  .pf-service {
-    margin-top: 1.15svh;
-    padding-top: 0.75svh;
-  }
-  .pf-bottom {
-    min-height: 7.3svh;
-    padding: 6px 0;
-  }
-}
-@media (min-width: 951px) and (max-height: 850px) {
-  .pf-root {
-    --pf-ypad: 9px;
-    --pf-hit: 38px;
-  }
-  .pf-head {
-    min-height: 65px;
-  }
-  .pf-top {
-    padding: 16px 0;
-  }
-  .pf-top h1 {
-    font-size: 36px;
-  }
-  .pf-inputs {
-    padding-block: 10px;
-  }
-  .pf-inputs .product-image {
-    height: 43px;
-    width: 43px;
-  }
-  .pf-main-result {
-    padding: 2.1svh 0;
-  }
-  .pf-preview figcaption {
-    margin: 5px 0 12px;
-  }
-  .pf-box-size {
-    font-size: 28px;
-  }
-  .pf-figure-frame {
-    max-width: min(675px, 58svh);
-  }
-  .pf-summary h2 {
-    font-size: clamp(40px, 3.5vw, 53px);
-  }
-  .pf-summary p {
-    margin-top: 5px;
-    font-size: 16px;
-  }
-  .pf-tabs {
-    margin-top: 13px;
-  }
-  .pf-tabs button {
-    min-height: 40px;
-  }
-  .pf-table {
-    --pf-ypad: clamp(7px, calc(5svh - 30px), 10px);
-  }
-  .pf-mini {
-    width: 44px;
-  }
-  .pf-rank-row.pf-headers {
-    padding-block: 2px 5px;
-  }
-  .pf-service {
-    margin-top: 8px;
-    padding-top: 5px;
-  }
-  .pf-rationale {
-    margin-top: 0;
-  }
-  .pf-bottom {
-    min-height: 55px;
-    padding: 5px 0;
-  }
-}
-@media (min-width: 951px) and (max-height: 785px) {
-  .pf-head {
-    min-height: clamp(54px, 7.6svh, 59px);
-  }
-  .pf-top {
-    padding-block: clamp(8px, calc(8svh - 49px), 13px);
-  }
-  .pf-inputs {
-    padding-block: 8px;
-  }
-  .pf-main-result {
-    padding-block: 15px;
-  }
-  .pf-tabs {
-    margin-top: 7px;
-  }
-  .pf-tabs button {
-    min-height: 36px;
-  }
-  .pf-table {
-    --pf-ypad: 7px;
-  }
-  .pf-rank-row.pf-headers {
-    padding-block: 1px 3px;
-  }
-  .pf-service {
-    margin-top: 5px;
-    padding-top: 1px;
-  }
-  .pf-service .pf-action {
-    min-height: 34px;
-  }
-  .pf-rank .pf-arr-info small {
-    margin-top: 2px;
-  }
-  .pf-summary h2 {
-    font-size: clamp(38px, 3.4vw, 44px);
-  }
-  .pf-bottom {
-    min-height: 51px;
-  }
-}
-@media (min-width: 951px) and (min-aspect-ratio: 17/10) and (max-height: 1160px) {
-  .pf-root {
-    --pf-type: clamp(14px, 1.78svh, 18px);
-    --pf-small: clamp(13px, 1.54svh, 15px);
-    --pf-smallest: clamp(12px, 1.4svh, 14px);
-  }
-}
-@media (min-width: 951px) and (min-height: 786px) and (max-height: 920px) {
-  .pf-table {
-    --pf-ypad: clamp(7px, calc(2svh - 9px), 9px);
-  }
-  .pf-service .pf-action {
-    min-height: 35px;
-  }
-  .pf-summary p {
-    font-size: clamp(16px, min(1.25vw, 2svh), 18px);
-  }
-}
-@media (max-width: 1240px) {
-  .pf-root {
-    --pf-pad: 3.6vw;
-  }
-  .pf-inputs {
-    gap: 18px;
-  }
-  .pf-lane {
-    min-width: 120px;
-  }
-  .pf-quant,
-  .pf-pitem,
-  .pf-config {
-    gap: 9px;
-  }
-  .pf-main-result {
-    gap: 3.3vw;
-    grid-template-columns: minmax(0, 0.89fr) minmax(0, 1.11fr);
-  }
-  .pf-qty button,
-  .pf-qty input {
-    width: 34px;
-  }
-  .pf-root .pf-config > span {
-    font-size: 13px;
-  }
-  .pf-root .pf-config > svg {
-    width: 19px;
-  }
-  .pf-inputs > :is(.pf-lane, .pf-quant, .pf-config)::before {
-    content: none;
-  }
-  .pf-inputs {
-    padding-inline: 15px;
-  }
-}
-@media (max-width: 1050px) {
-  .pf-inputs {
-    gap: 12px;
-  }
-  .pf-lane {
-    min-width: 109px;
-  }
-  .pf-pitem img {
-    width: 39px;
-    height: 39px;
-  }
-  .pf-config > span span,
-  .pf-inputs .pf-lane > span:first-child,
-  .pf-pitem span {
-    font-size: 12px;
-  }
-  .pf-open-orders {
-    padding-inline: 12px;
-  }
-  .pf-open-orders > svg:first-child {
-    display: none;
-  }
-  .pf-root {
-    --pf-pad: 3vw;
-  }
-}
-@media (max-width: 950px) {
-  .pf-root {
-    --pf-pad: 5vw;
-    --pf-hit: 40px;
-  }
-  .pf-wrapper {
-    max-width: 750px;
-  }
-  .pf-head {
-    min-height: 72px;
-  }
-  .pf-head .cm-signature {
-    font-size: 15px;
-  }
-  .pf-head .cm-sample {
-    padding: 0;
-  }
-  .pf-inputs {
-    display: grid;
-    grid-template-columns: 1fr 1fr auto;
-    gap: 13px 20px;
-    padding: 14px 18px;
+  .pf-inputs > :not(:first-child) {
+    padding-left: 15px;
   }
   .pf-pitem {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .pf-quant {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .pf-lane {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .pf-config {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .pf-open-orders {
-    grid-column: 3;
-    grid-row: 1/-1;
-  }
-  .pf-main-result {
-    grid-template-columns: 1fr;
-    gap: 24px;
-    padding-block: 25px;
-  }
-  .pf-results {
-    display: contents;
-  }
-  .pf-summary {
-    order: -1;
-    text-align: center;
-  }
-  .pf-summary h2 {
-    font-size: 46px;
-  }
-  .pf-summary p {
-    font-size: 17px;
-  }
-  .pf-figure-frame {
-    width: min(90%, 550px);
-  }
-  .pf-preview figcaption {
-    margin: 3px 0 15px;
-  }
-  .pf-tabs {
-    margin-top: 0;
-  }
-  .pf-bottom {
-    flex-wrap: wrap;
-    column-gap: 30px;
-    row-gap: 7px;
-    padding-block: 16px 26px;
-  }
-  .pf-preview p {
-    margin-top: 3px;
-  }
-  .pf-choices {
-    min-width: 0;
-  }
-  .pf-rationale {
-    margin-top: 3px;
-  }
-}
-@media (max-width: 790px) {
-  .pf-work span:first-child {
-    display: none;
-  }
-  .pf-work span + span {
-    display: inline;
-  }
-  .pf-head .cm-signature > span:last-child {
-    display: none;
-  }
-  .pf-top {
-    padding-block: 21px;
-  }
-  .pf-mode button {
-    padding-inline: 12px;
-  }
-  .pf-quant {
-    justify-content: flex-end;
-  }
-  .pf-inputs {
-    grid-template-columns: 1fr 1fr;
-    gap: 13px 12px;
-    position: relative;
-    padding-inline: 15px;
-  }
-  .pf-inputs .pf-config {
-    justify-self: end;
-  }
-  .pf-open-orders {
-    grid-column: 1/-1;
-    grid-row: 3;
-    justify-self: stretch;
-    border: 0;
-    background: transparent;
-    justify-content: center;
-    border-top: 1px solid var(--pf-edge);
-    border-radius: 0;
-    padding-top: 9px;
-    min-height: 35px;
-  }
-  .pf-open-orders > svg:first-child {
-    display: block;
-  }
-  .pf-main-result {
-    gap: 18px;
-  }
-  .pf-root .pf-preview .pf-figure-frame {
-    max-width: 100%;
-    width: min(100%, 43svh * 1.3334);
-  }
-}
-@media (max-width: 590px) {
-  .pf-root {
-    --pf-pad: 4.6vw;
-    --pf-hit: 38px;
-  }
-  .pf-head {
-    min-height: 63px;
-  }
-  .pf-head .cm-logo {
-    width: 95px;
-  }
-  .pf-head .cm-signature .cm-word {
-    font-size: 15px;
-  }
-  .pf-nav .pf-film,
-  .pf-nav .pf-work {
-    padding: 0 13px;
-    gap: 6px;
-    font-size: 13px;
-  }
-  .pf-nav {
     gap: 9px;
   }
-  .pf-nav .cm-sample {
-    display: none;
+  .pf-main-result {
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
   }
-  .pf-mobile-sample {
-    display: block;
-    font-size: 12px;
-    color: var(--pf-sub);
-    margin: 0 0 3px;
-    letter-spacing: 0;
+  .pf-main-result.pf-empty {
+    grid-template-columns: 1fr;
   }
-  .pf-film small {
-    display: none;
+  .pf-qty button {
+    width: 30px;
   }
-  .pf-heading {
-    display: contents;
+  .pf-lane,
+  .pf-quant {
+    gap: 9px;
   }
-  .pf-top {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 14px 8px;
-    padding: 17px 0 14px;
+  .pf-handoff {
+    gap: 10px;
   }
-  .pf-top h1 {
-    font-size: 30px;
-    grid-row: 1;
-    grid-column: 1;
+  .pf-handoff > div:first-of-type {
+    gap: 0 10px;
   }
-  .pf-toolbox {
-    grid-row: 1;
-    grid-column: 2;
-    gap: 11px;
+  .pf-pitem span,
+  .pf-inputs b {
     font-size: 13px;
   }
-  .pf-mode {
-    grid-row: 2;
-    grid-column: 1/-1;
-    justify-self: stretch;
+  .pf-config > span > span {
+    font-size: 12px;
   }
-  .pf-mode button {
-    flex: 1;
-    font-size: 14px;
+}
+@container desk (max-width: 901px) {
+  .pf-work {
+    --edge: 15px;
+  }
+  .pf-main-result {
+    grid-template-columns: minmax(0, 37fr) minmax(0, 63fr);
+  }
+  .pf-heading {
+    gap: 8px;
+  }
+  .pf-heading h2 {
+    font-size: 19px;
+  }
+  .pf-toolbox {
+    gap: 6px;
+  }
+  .pf-inputs > :not(:first-child) {
+    padding-left: 12px;
   }
   .pf-inputs {
-    gap: 12px 9px;
-    padding: 13px 12px 8px;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: 1fr 0.95fr 1fr 1.1fr;
+  }
+  .pf-quant > span,
+  .pf-lane > span:first-child {
+    font-size: 12px;
+  }
+  .pf-qty button {
+    width: 26px;
+  }
+  .pf-lane-val {
+    gap: 3px;
+  }
+  .pf-summary {
+    gap: 12px;
+  }
+  .pf-summary p {
+    font-size: 12px;
+  }
+  .pf-service {
+    gap: 6px;
+  }
+  .pf-service > span,
+  .pf-service .pf-link {
+    font-size: 12px;
+  }
+  .pf-mode button {
+    padding-inline: 9px;
+  }
+  .pf-mode {
+    margin-left: 12px;
+  }
+  .pf-figure-expand {
+    right: 11px;
+  }
+  .pf-handoff > div:first-of-type {
+    display: grid;
+    gap: 1px;
+  }
+}
+@container desk (max-width: 787px) {
+  .pf-open-orders > span > span {
+    display: none;
+  }
+  .pf-inputs {
+    grid-template-columns: 1fr 0.85fr 0.87fr 1.12fr;
+  }
+  .pf-quant,
+  .pf-lane {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pf-lane-val {
+    min-height: 30px;
+    display: flex;
+  }
+  .pf-lane-val b {
+    white-space: normal;
+  }
+  .pf-config svg {
+    margin-right: 0;
+  }
+  .pf-pitem {
+    gap: 6px;
+  }
+  .pf-pitem img {
+    width: 32px;
+    height: 32px;
+  }
+  .pf-pitem span {
+    font-size: 11px;
+  }
+  .pf-config > span {
+    gap: 3px;
+  }
+  .pf-mode button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .pf-art-canvas canvas {
+    max-height: 280px;
+  }
+  .pf-service > span {
+    gap: 5px;
+  }
+  .pf-figure-expand {
+    right: 9px;
+  }
+  .pf-phone {
+    padding-inline: 3px;
+  }
+}
+@container desk (max-width: 690px) {
+  .pf-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 13px;
+  }
+  .pf-heading,
+  .pf-toolbox {
+    width: 100%;
+    gap: 9px;
+  }
+  .pf-heading h2 {
+    margin-right: auto;
+  }
+  .pf-toolbox {
+    justify-content: flex-end;
+  }
+  .pf-toolbox .pf-action {
+    margin-right: auto;
+    white-space: nowrap;
+  }
+  .pf-run {
+    min-width: 135px;
+    padding-inline: 10px;
+    min-height: 38px;
+  }
+  .pf-inputs {
+    grid-template-columns: 1fr 0.94fr;
+    row-gap: 9px;
+  }
+  .pf-lane,
+  .pf-quant {
+    flex-direction: row;
+    align-items: center;
+  }
+  .pf-inputs > .pf-lane:not(:first-child) {
+    border: 0;
+    padding-left: 0;
+  }
+  .pf-quant,
+  .pf-lane {
+    gap: 8px;
+  }
+  .pf-quant {
+    justify-content: space-between;
   }
   .pf-pitem img {
     width: 36px;
     height: 36px;
-    border-radius: 8px;
   }
-  .pf-inputs .pf-pitem div {
-    gap: 2px;
-  }
-  .pf-inputs .pf-pitem b {
-    font-size: 14px;
-  }
-  .pf-inputs .pf-pitem span {
-    font-size: 12px;
-    line-height: 1.2;
-  }
-  .pf-quant {
-    gap: 6px;
-  }
-  .pf-quant > span {
-    font-size: 0 !important;
-  }
-  .pf-quant > span::before {
-    content: 'Qty';
-    font-size: 13px;
-  }
-  .pf-qty button {
-    width: 33px;
-    height: 38px;
-  }
-  .pf-qty input {
-    font-size: 17px;
-    width: 31px;
-  }
-  .pf-inputs .pf-config {
-    gap: 6px;
-  }
-  .pf-inputs .pf-config svg {
-    width: 16px;
-  }
-  .pf-inputs .pf-config > span {
-    line-height: 1.32;
-    gap: 2px;
-  }
-  .pf-inputs .pf-config b,
-  .pf-inputs .pf-config > span span {
+  .pf-pitem span {
     font-size: 12px;
   }
   .pf-main-result {
-    padding-block: 15px 30px;
+    grid-template-columns: 1fr;
+    padding-top: 14px;
     gap: 12px;
   }
-  .pf-root .pf-preview .pf-figure-frame {
-    width: min(100%, 49svh);
-    min-width: 0;
+  .pf-results {
+    margin: 0 var(--edge);
+    padding: 14px 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
   }
-  .pf-preview .pf-box-size {
-    font-size: 25px;
+  .pf-results .pf-summary {
+    min-height: 39px;
   }
-  .pf-summary h2 {
-    font-size: clamp(34px, 9.7vw, 45px);
+  .pf-model .pf-figure-frame {
+    margin: 4px 0;
   }
-  .pf-summary p {
-    font-size: 14px;
-    margin-top: 5px;
+  .pf-mode {
+    margin-left: var(--edge);
+  }
+  .pf-mode button {
+    font-size: 13px;
+    min-height: 29px;
+    padding-inline: 11px;
   }
   .pf-figure-expand {
-    top: 4px;
-    right: 0;
-    width: 35px;
-    height: 35px;
+    right: var(--edge);
+    top: -37px;
   }
-  .pf-art-tools button {
-    min-height: 37px;
+  .pf-model .pf-art-canvas canvas {
+    max-height: clamp(204px, 57cqi, 282px);
   }
-  .pf-art-split > div > span {
-    font-size: 11px;
-    line-height: 1.2;
+  .pf-art-tools {
+    padding-top: 4px;
   }
-  .pf-art-split {
-    gap: 12px;
-  }
-  .pf-service {
+  .pf-handoff {
     flex-wrap: wrap;
-    gap: 2px;
+    gap: 7px;
+    scroll-margin-bottom: 12px;
   }
-  .pf-service .pf-action {
-    min-height: 32px;
+  .pf-handoff:not(.pf-status) > div:first-of-type {
+    flex-basis: calc(100% - 36px);
+    display: flex;
+  }
+  .pf-handoff .pf-primary,
+  .pf-handoff .pf-soft {
+    margin-left: auto;
+  }
+  .pf-handoff .pf-primary,
+  .pf-handoff .pf-soft,
+  .pf-handoff .pf-phone {
+    min-height: 39px;
+  }
+  .pf-status > span {
+    flex: 1;
+  }
+  .pf-handoff:not(.pf-status) > svg {
+    align-self: flex-start;
+  }
+  .pf-running {
+    scroll-margin-block: 10px;
   }
   .pf-tabs {
-    gap: 19px;
+    gap: 17px;
   }
   .pf-tabs button {
-    font-size: 14px;
-    min-height: 46px;
-  }
-  .pf-tabs .pf-all {
     font-size: 13px;
-  }
-  .pf-bottom {
-    font-size: 13px;
-    justify-content: center;
-    align-items: center;
-  }
-  .pf-bottom > span {
-    font-size: 12px;
-  }
-  .pf-bottom .pf-queue-peek {
-    gap: 9px;
-  }
-  .pf-root .pf-queue-peek img {
-    width: 23px;
-    height: 23px;
-  }
-  .pf-pitem {
-    gap: 7px;
-  }
-  .pf-live-note {
-    margin-top: 9px;
-    line-height: 1.35;
-    gap: 5px;
-    font-size: 12px;
-  }
-  .pf-live-note button {
-    text-align: left;
   }
 }
-@media (max-width: 386px) {
-  .pf-nav {
+@container desk (max-width: 458px) {
+  .pf-work,
+  .pf-incoming {
+    --edge: 13px;
+  }
+  .pf-heading,
+  .pf-toolbox {
     gap: 6px;
   }
-  .pf-nav .pf-film,
-  .pf-nav .pf-work {
+  .pf-heading {
+    gap: 8px;
+  }
+  .pf-heading h2 {
+    font-size: 18px;
+  }
+  .pf-qty button {
+    width: 30px;
+  }
+  .pf-quant > span,
+  .pf-lane > span:first-child {
+    display: none;
+  }
+  .pf-quant {
+    justify-content: flex-end;
+  }
+  .pf-qty {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .pf-qty button {
+    width: 33%;
+  }
+  .pf-inputs {
+    grid-template-columns: 1.06fr 1fr;
+    column-gap: 5px;
+  }
+  .pf-config > span b,
+  .pf-config > span > span {
+    font-size: 12px;
+  }
+  .pf-config {
+    gap: 4px;
+  }
+  .pf-inputs > :not(:first-child) {
+    padding-left: 8px;
+  }
+  .pf-lane::before {
+    content: 'To';
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .pf-lane {
+    gap: 6px;
+  }
+  .pf-action {
     padding-inline: 10px;
   }
-  .pf-root {
-    --pf-pad: 3.7vw;
+  .pf-toolbox .pf-reset {
+    width: 30px;
   }
-  .pf-top h1 {
-    font-size: 27px;
+  .pf-summary h3 {
+    font-size: 29px;
   }
-  .pf-qty input {
-    width: 28px;
+  .pf-summary p {
+    max-width: 24ch;
   }
-  .pf-toolbox {
-    gap: 9px;
+  .pf-service .pf-link {
+    white-space: normal;
+    text-align: right;
+    justify-content: flex-end;
+    min-width: 79px;
+  }
+  .pf-service > span span {
+    max-width: 24ch;
   }
   .pf-tabs {
-    gap: 14px;
+    gap: 12px;
   }
   .pf-tabs button {
     gap: 4px;
-    font-size: 13px;
   }
-  .pf-inputs .pf-pitem span {
+  .pf-tabs .pf-all {
+    gap: 1px;
+    font-size: 12px;
+  }
+  .pf-tabs .pf-all svg {
+    display: none;
+  }
+  .pf-tabs button span {
+    padding-inline: 4px;
     font-size: 11px;
   }
-  .pf-config > span > b {
-    max-width: 128px;
+  .pf-box-size {
+    font-size: 19px;
   }
-  .pf-queue-peek > svg {
+  .pf-service .pf-link svg {
     display: none;
+  }
+  .pf-handoff {
+    gap: 8px 10px;
+  }
+  .pf-primary,
+  .pf-soft,
+  .pf-action,
+  .pf-phone,
+  .pf-open-orders,
+  .pf-run {
+    font-size: 13px;
+  }
+  .pf-handoff .pf-primary,
+  .pf-handoff .pf-soft {
+    padding-inline: 11px;
+  }
+}
+@container desk (max-width:351px) {
+  .pf-work,
+  .pf-incoming {
+    --edge: 10px;
+  }
+  .pf-stage {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .pf-inputs > .pf-config {
+    border-left: 0;
   }
   .pf-pitem img {
-    width: 31px;
-    height: 31px;
+    width: 27px;
+    height: 27px;
   }
-}
-@media (max-width: 355px) {
-  .pf-inputs .pf-pitem img,
-  .pf-inputs .pf-config svg,
-  .pf-toolbox .pf-action svg,
-  .pf-nav .pf-work svg {
-    display: none;
+  .pf-action {
+    padding-inline: 7px;
   }
-  .pf-qty button {
-    width: 31px;
+  .pf-toolbox {
+    gap: 4px;
   }
-  .pf-head {
-    gap: 8px;
-  }
-  .pf-head .cm-logo {
-    width: 85px;
-  }
-}
-@container pf-table (max-width:550px) {
-  .pf-headers {
+  .pf-action,
+  .pf-run,
+  .pf-run button {
     font-size: 12px;
-  }
-  .pf-mini,
-  .pf-svc {
-    width: 41px;
-  }
-  .pf-rank .pf-design {
-    gap: 7px;
-  }
-  .pf-table .pf-rank .pf-arr-info strong {
-    font-size: 14px;
-  }
-  .pf-rank .pf-arr-info small {
-    font-size: 12px;
-  }
-  .pf-rank-row {
-    padding-inline: 8px 20px;
-  }
-  .pf-rank.pf-rank-row {
-    font-size: 14px;
-  }
-  .pf-rank .pf-final {
-    font-size: 1.07em;
-  }
-  .pf-headers :is(.pf-sort-postage, .pf-box-col) i {
-    width: 6px;
-    height: 6px;
-  }
-}
-@container pf-table (max-width:452px) {
-  .pf-rank-row,
-  .pf-carriers .pf-rank-row {
-    grid-template-columns: minmax(0, 1fr) 19% 16% 19%;
-    column-gap: 0.5%;
-    padding-inline: 6px 8px;
-  }
-  .pf-carriers .pf-rank-row {
-    grid-template-columns: minmax(0, 1fr) 16% 18% 20%;
-  }
-  .pf-rank.pf-rank-row {
-    font-size: 13px;
-  }
-  .pf-rank .pf-arr-info strong,
-  .pf-table .pf-rank .pf-arr-info strong {
-    font-size: 13px;
-    letter-spacing: -0.02em;
-  }
-  .pf-mini,
-  .pf-svc {
-    width: 36px;
-  }
-  .pf-rank .pf-design {
     gap: 5px;
   }
-  .pf-rank .pf-arr-info small {
+  .pf-run {
+    min-width: 116px;
+    padding-inline: 6px;
+  }
+  .pf-run .swarm-mark {
+    width: 20px;
+  }
+  .pf-toolbox .pf-reset {
+    width: 26px;
+  }
+  .pf-heading {
+    gap: 6px;
+  }
+  .pf-heading h2 {
+    font-size: 17px;
+  }
+  .pf-config > span b,
+  .pf-config > span > span {
     font-size: 11px;
   }
-  .pf-headers {
+  .pf-pitem span {
     font-size: 11px;
   }
-  .pf-sort {
+  .pf-config svg {
+    width: 15px;
+  }
+  .pf-tabs {
+    gap: 7px;
+  }
+  .pf-tabs button {
+    font-size: 12px;
     gap: 3px;
   }
-  .pf-headers :is(.pf-sort-postage, .pf-box-col) i,
-  .pf-dot-select {
-    display: none;
+  .pf-tabs .pf-all {
+    font-size: 11px;
   }
-  .pf-cost-line {
-    left: 46%;
-    right: 10px;
-    height: 3px;
+  .pf-handoff button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .pf-service > span span {
+    max-width: 17ch;
+  }
+}
+@container cost (max-width:590px) {
+  .pf-mini {
+    width: 41px;
+    height: 35px;
+  }
+  .pf-design {
+    gap: 6px;
+  }
+  .pf-rank-row {
+    --pr: 10px;
+  }
+  .pf-rank {
+    font-size: 13px;
+  }
+  .pf-final,
+  .pf-arr-info strong {
+    font-size: 13.5px;
   }
   .pf-cheap {
-    font-size: 10px;
-    right: 7px;
-    top: -8px;
+    font-size: 11px;
+  }
+  .pf-carriers .pf-cheap {
+    left: 44%;
+  }
+  .pf-carriers .pf-svc {
+    width: 35px;
   }
   .pf-carriers .pf-svc img {
-    width: 25px;
-    height: 25px;
+    height: 26px;
+    width: 26px;
+  }
+  .pf-carriers .pf-arr-info strong {
+    max-width: 14ch;
   }
 }
-@container pf-table (max-width:337px) {
-  .pf-rank.pf-rank-row {
-    font-size: 12px;
+@container cost (max-width:500px) {
+  .pf-rank-row,
+  .pf-carriers .pf-rank-row {
+    --pr: 8px;
+    --take: 43%;
+    padding-left: 4px;
   }
-  .pf-mini,
-  .pf-svc {
+  .pf-rank {
+    min-height: 55px;
+    font-size: 12.5px;
+  }
+  .pf-final,
+  .pf-arr-info strong {
+    font-size: 13px;
+  }
+  .pf-mini {
+    width: 35px;
+  }
+  .pf-design {
+    gap: 4px;
+  }
+  .pf-carriers .pf-svc {
+    width: 28px;
+  }
+  .pf-carriers .pf-svc img {
+    width: 23px;
+    height: 23px;
+  }
+  .pf-arr-info small {
+    font-size: 11px;
+  }
+  .pf-headers i {
     display: none;
   }
-  .pf-headers {
-    font-size: 10.5px;
+  .pf-headers .pf-sort,
+  .pf-rank-row.pf-headers {
+    font-size: 11.5px;
+  }
+  .pf-cheap,
+  .pf-carriers .pf-cheap {
+    display: none;
+  }
+  .pf-win .pf-dot-select {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    left: 44%;
+    color: var(--positive);
+  }
+  .pf-win .pf-dot-select:empty {
+    display: none;
+  }
+  .pf-scanning .pf-win .pf-dot-select {
+    display: none;
+  }
+  .pf-carriers .pf-arr-info strong {
+    max-width: 15ch;
+  }
+  .pf-cost-line {
+    left: 49%;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .pf-root *,
-  .pf-root *::after,
-  .pf-root *::before {
-    transition: none !important;
-    animation: none !important;
+@container cost (max-width:416px) {
+  .pf-rank-row,
+  .pf-carriers .pf-rank-row {
+    --pr: 7px;
+    --take: 41%;
+    grid-template-columns: 41% 20.5% 17% 21.5%;
+  }
+  .pf-mini {
+    width: 30px;
+  }
+  .pf-headers > span:first-child {
+    padding-left: 3px;
+  }
+  .pf-rank-row.pf-headers,
+  .pf-sort {
+    font-size: 11px;
+    gap: 1px;
+  }
+  .pf-headers .pf-sort {
+    font-size: 11px;
+    gap: 1px;
+  }
+  .pf-headers .pf-sort svg {
+    width: 11px;
+  }
+  .pf-rank {
+    font-size: 12px;
+    min-height: 54px;
+  }
+  .pf-win .pf-dot-select {
+    display: none;
+  }
+  .pf-final,
+  .pf-arr-info strong {
+    font-size: 12.5px;
+  }
+  .pf-arr-info strong {
+    line-height: 1.22;
+  }
+  .pf-arr-info .pf-long-size {
+    font-size: 11.5px;
+  }
+  .pf-carriers .pf-arr-info strong {
+    font-size: 12px;
+  }
+  .pf-carriers .pf-arr-info small {
+    font-size: 10.5px;
+  }
+  .pf-arr-info .pf-dim-note {
+    font-size: 11px;
+  }
+  .pf-cost-line {
+    bottom: 9px;
+    left: 45%;
+  }
+}
+@container cost (max-width:330px) {
+  .pf-rank-row,
+  .pf-carriers .pf-rank-row {
+    --pr: 6px;
+    padding-left: 6px;
+  }
+  .pf-mini {
+    display: none;
+  }
+  .pf-design {
+    gap: 3px;
+  }
+  .pf-rank-row.pf-headers,
+  .pf-headers .pf-sort {
+    font-size: 10.5px;
+  }
+  .pf-final,
+  .pf-arr-info strong {
+    font-size: 12px;
+  }
+  .pf-rank {
+    font-size: 11.5px;
+  }
+  .pf-carriers .pf-svc {
+    width: 22px;
+  }
+  .pf-carriers .pf-svc img {
+    width: 19px;
+    height: 19px;
+  }
+}
+@media (pointer: coarse) {
+  .pf-qty button,
+  .pf-mode button,
+  .pf-art-tools button,
+  .pf-figure-expand {
+    min-height: 36px;
+  }
+  .pf-figure-expand {
+    width: 36px;
+    top: -41px;
+  }
+  .pf-qty input {
+    font-size: 16px;
+  }
+  .pf-primary,
+  .pf-soft,
+  .pf-run,
+  .pf-open-orders,
+  .pf-action,
+  .pf-reset {
+    min-height: 40px;
+  }
+}
+/* On a phone, keep the scan, its controls and the rows it points at
+   together. The complete editing controls return at the end of a run. */
+@container desk (max-width: 690px) {
+  .pf-running .pf-top {
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding-block: 9px;
+  }
+  .pf-running
+    :is(
+      .pf-top h2,
+      .pf-toolbox .pf-action,
+      .pf-toolbox .pf-reset,
+      .pf-mode,
+      .pf-figure-expand,
+      .pf-art-tools,
+      .pf-preview figcaption p,
+      .pf-preview-pager
+    ) {
+    display: none;
+  }
+  .pf-running .pf-heading {
+    width: auto;
+    gap: 6px;
+  }
+  .pf-running .pf-open-orders {
+    min-height: 35px;
+  }
+  .pf-running .pf-run {
+    min-height: 35px;
+    min-width: 133px;
+  }
+  .pf-running .pf-inputs {
+    padding: 6px 0;
+    row-gap: 2px;
+  }
+  .pf-running .pf-config > span > span {
+    display: none;
+  }
+  .pf-running .pf-main-result {
+    padding: 4px 0;
+    gap: 5px;
+  }
+  .pf-running .pf-model .pf-art-canvas canvas {
+    max-height: clamp(106px, 18svh, 184px);
+  }
+  .pf-running .pf-box-size {
+    font-size: 16px;
+  }
+  .pf-running .pf-results {
+    padding-top: 8px;
+  }
+  .pf-running .pf-tabs {
+    margin-top: 2px;
+  }
+  .pf-running .pf-tabs button {
+    height: 34px;
+  }
+  .pf-running .pf-headers {
+    min-height: 29px;
+  }
+  .pf-running .pf-rank {
+    min-height: 46px;
+    padding-block: 5px;
+  }
+  .pf-running .pf-cost-line {
+    bottom: 6px;
+  }
+  .pf-running .pf-service {
+    display: none;
+  }
+  .pf-running .pf-status {
+    position: relative;
+    min-height: 46px;
+    padding-block: 5px;
+  }
+  .pf-running .pf-status .pf-progress {
+    display: block;
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 2px;
+    margin: 0;
+  }
+  .pf-running .pf-progress i {
+    display: block;
+  }
+  .pf-running .pf-status .pf-link {
+    min-height: 33px;
+  }
+}
+@container desk (max-width:345px) {
+  .pf-running .pf-stage {
+    display: none;
   }
 }

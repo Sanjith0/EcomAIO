@@ -2,8 +2,10 @@ import {
   boxes,
   buildRates,
   destinations,
+  fabricatedCarton,
   freight,
   item,
+  outsideOf,
   priceEach,
   round,
   unitWeight,
@@ -15,7 +17,6 @@ import {
 const limit = 12
 const [a, b, c] = item
 const rotations = [item, [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]]
-const outsideOf = (inside) => inside.map((d, i) => d + (i === 2 ? 0.625 : 0.375))
 
 function range(name, value, min, max, integer = false) {
   if (
@@ -40,21 +41,6 @@ function options({ qty = 2, lb = unitWeight, dest = 0, pad = 0, stack = true, da
   return { qty, lb, dest, pad, stack, days }
 }
 
-// Material and tare are estimated from the six nominal INSIDE faces, in
-// square inches. Only the outside dimensions enter the shipping calculation.
-function fabricated(inside, kind) {
-  const [l, w, h] = inside
-  const area = 2 * (l * w + l * h + w * h)
-  return {
-    id: kind + ':' + inside.join('x'),
-    inside: [...inside],
-    outside: outsideOf(inside),
-    area,
-    price: round(0.45 + 0.0018 * area),
-    tare: round(0.0012 * area),
-  }
-}
-
 /** Full rectangular grid in the product's original axis order. Padding
  * applies once per wall, never between adjacent items. */
 export function makeCarton(grid, pad = 0) {
@@ -68,15 +54,8 @@ export function makeCarton(grid, pad = 0) {
     throw new RangeError('grid must contain three positive integer counts for at most 12 items')
   }
   const inside = grid.map((count, i) => item[i] * count + 2 * pad)
-  const units = vol(grid)
-  return {
-    ...fabricated(inside, 'exact'),
-    units,
-    grid: [...grid],
-    orient: [...item],
-    capacity: units,
-    capacityGrid: [...grid],
-  }
+  const carton = fabricatedCarton(inside, grid)
+  return pad ? { ...carton, pad } : carton
 }
 
 // Evaluate one orientation for the entire box at a time. Catalog orientation
@@ -94,16 +73,17 @@ function fit(inside, pad, stack, preferred = item) {
       return i === 2 && !stack ? Math.min(1, count) : count
     })
     const capacity = vol(grid)
-    if (!best || capacity > best.capacity) best = { orient: [...orient], grid, capacity, usable }
+    if (!best || capacity > best.capacity)
+      best = { orient: [...orient], grid, capacity, usable, pad }
   }
   return best
 }
 
-function fillBox(box, { orient, grid: capacityGrid, capacity }, units) {
+function fillBox(box, { orient, grid: capacityGrid, capacity, pad }, units) {
   const [x, y] = capacityGrid
   // Occupied bounding grid; the final row or layer can be incomplete.
   const grid = [Math.min(units, x), Math.min(y, Math.ceil(units / x)), Math.ceil(units / (x * y))]
-  return { ...box, grid, units, orient, capacityGrid, capacity }
+  return { ...box, grid, units, orient, capacityGrid, capacity, pad }
 }
 
 function exactSizes({ qty, pad, stack }) {
@@ -256,7 +236,7 @@ export function checkCarton({ inside, ...input } = {}) {
   const fits = result.capacity >= settings.qty
   let plan = null
   if (fits) {
-    const box = fillBox(fabricated(inside, 'custom'), result, settings.qty)
+    const box = fillBox(fabricatedCarton(inside), result, settings.qty)
     plan = quotePlans([box], settings)([box])
   }
   return { ...result, fits, plan }

@@ -1,19 +1,14 @@
 import React, { useState } from 'react'
 import {
   IconAlertTriangle,
-  IconCheck,
-  IconChevronRight,
   IconCircleCheck,
   IconDeviceMobile,
   IconArrowRight,
-  IconClockHour4,
   IconBell,
   IconMessage,
   IconWifi,
   IconBattery3,
   IconAntennaBars5,
-  IconReceipt,
-  IconTruckDelivery,
 } from '@tabler/icons-react'
 import {
   useShop,
@@ -27,7 +22,6 @@ import {
   Segs,
   Once,
   imagePath,
-  Picture,
   Brand,
 } from './core.jsx'
 import {
@@ -35,6 +29,9 @@ import {
   rateById,
   original,
   heldId,
+  heldBox,
+  dimsText,
+  weightFor,
   outlier,
   historyQuotes,
   typical,
@@ -44,9 +41,9 @@ import {
   planFor,
   todaysOrders,
   clock,
-  sampleRates,
   units,
 } from './model.js'
+import { defaults } from './packing/present.js'
 import { Rates } from './Shipping.jsx'
 import { PurchaseSummary } from './Supplies.jsx'
 
@@ -61,7 +58,9 @@ export function reviews(s, po) {
       message:
         'Order #' +
         heldId +
-        ' · 3 Trail Coolers to Denver. FedEx 2Day costs ' +
+        ' · ' +
+        heldBox.units +
+        ' Trail Coolers to Denver. FedEx 2Day costs ' +
         money(original.quote) +
         ', ' +
         Math.round(outlier) +
@@ -69,7 +68,7 @@ export function reviews(s, po) {
         money(typical) +
         '.',
       link: 'Compare packing options',
-      page: 'shipping',
+      page: 'finder',
       resolved:
         s.rate != null
           ? rateById(s.rate).carrier +
@@ -274,13 +273,20 @@ function Phone({ r, approve, decline, label, hold, proposal }) {
 }
 
 export function Decision({ id, startPhone = false, initialRate }) {
-  const { s, open, close, go, change, allRequests, po, plan } = useShop()
+  const { s, open, close, go, change, allRequests, po, plan, orders } = useShop()
   const r = allRequests.find((x) => x.key === id)
   const [phone, setPhone] = useState(startPhone)
   const [selection, setRate] = useState(s.rate ?? initialRate ?? best.index)
   const selected = rateById(selection)
   const rate = id === 'rate',
     restock = id === 'po'
+  const order = rate && orders.find((o) => o.id === heldId)
+  const compare = () =>
+    go('finder', {
+      order,
+      settings: { ...defaults, qty: order.qty, dest: order.dest },
+      tab: 'boxes',
+    })
   const saving = round(original.quote - selected.quote)
   const svc = selected.carrier + ' ' + selected.service
   const label = rate
@@ -334,10 +340,17 @@ export function Decision({ id, startPhone = false, initialRate }) {
             <div className="ledger">
               <ListLine label="Original quote">{money(original.quote)}</ListLine>
               <ListLine label="Label cost">{money(selected.quote)}</ListLine>
-              <ListLine label="Savings" em>
+              <ListLine label="Saved on this label" em>
                 <span className="positive">{money(saving)}</span>
               </ListLine>
+              <ListLine label="Reserved box">
+                {dimsText(heldBox.inside)} · {money(heldBox.price)}
+              </ListLine>
+              <ListLine label="Box and label" em>
+                {money(selected.quote + heldBox.price)}
+              </ListLine>
             </div>
+            <Action onClick={compare}>{r.link}</Action>
             <button
               className="btn primary"
               onClick={() => go('dispatch', { trip: Math.max(0, trip - 1), id: heldId })}
@@ -405,7 +418,13 @@ export function Decision({ id, startPhone = false, initialRate }) {
                     </div>
                     <Tag type="warn">On hold</Tag>
                   </div>
-                  <p className="muted">3 × Trail Cooler · Denver, CO · Deliver by Dec 21</p>
+                  <p className="muted">
+                    {order.qty} × {order.items.name} · {order.city} · Deliver by Dec 21
+                  </p>
+                  <p className="detail">
+                    Stacked in one made-to-fit box · {dimsText(heldBox.inside)} inside ·{' '}
+                    {weightFor(heldBox)} lb packed
+                  </p>
                 </div>
                 <div className="notice warn">
                   <I as={IconAlertTriangle} size={20} />
@@ -424,6 +443,11 @@ export function Decision({ id, startPhone = false, initialRate }) {
                   <span className="muted detail">Sample rates</span>
                 </div>
                 <Rates selection={selection} onPick={setRate} compact />
+                <p className="detail">
+                  {money(selected.quote)} label + {money(heldBox.price)} reserved box ={' '}
+                  <strong>{money(selected.quote + heldBox.price)}</strong>. Savings compare labels
+                  on this same box, not separate shipments.
+                </p>
                 <p className="detail">
                   {trip
                     ? 'Order #10482 will join trip ' +
@@ -495,7 +519,7 @@ export function Decision({ id, startPhone = false, initialRate }) {
                 </p>
               </>
             )}
-            <Action onClick={() => go(r.page)}>{r.link}</Action>
+            <Action onClick={rate ? compare : () => go(r.page)}>{r.link}</Action>
           </div>
           <div className="modal-actions decision-actions">
             <div className="spread">

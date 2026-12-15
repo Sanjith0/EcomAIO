@@ -1,22 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { line, curveMonotoneX, area } from 'd3-shape'
-import {
-  IconArrowRight,
-  IconArrowUpRight,
-  IconCalendarTime,
-  IconChevronDown,
-  IconInfoCircle,
-  IconTruckDelivery,
-  IconChevronRight,
-  IconPlayerPlayFilled,
-} from '@tabler/icons-react'
-import { money, dateLabel, clock, stats, history, archives, num, round, sum } from './model.js'
+import { IconCalendarTime, IconChevronDown, IconInfoCircle } from '@tabler/icons-react'
+import { money, dateLabel, clock, stats, history, num, round, sum } from './model.js'
 import { Action, PanelTitle, Option, I, Diff, useShop, imagePath, Pop, Next } from './core.jsx'
 import { OrderTable } from './Orders.jsx'
 import { ReviewList } from './Review.jsx'
-import { previewOrders, savingsFor } from './packing/queue.js'
-import { defaults } from './packing/present.js'
-import { duration, clockText } from './studio/story.js'
+import BoxFinder from './packing/BoxFinder.jsx'
 
 function Spark({ series, positive }) {
   const min = Math.min(...series),
@@ -42,8 +31,7 @@ function Spark({ series, positive }) {
   )
 }
 function Summary() {
-  const { orders, range, playDemo, go } = useShop()
-  const batch = savingsFor(previewOrders(orders, defaults))
+  const { orders, range } = useShop()
   const ds = [stats(orders), ...history.slice(1)]
   const getPeriod = (from, count) => {
     const a = ds.slice(from, from + count)
@@ -86,20 +74,6 @@ function Summary() {
             </div>
           )
         })}
-      </div>
-      <div className="pulse-actions">
-        <button className="pulse-review" onClick={() => go('finder')}>
-          <span aria-hidden="true">
-            <img src="./studio/carton.webp" alt="" />
-          </span>
-          {batch.count
-            ? 'Compare boxes · ' + money(batch.savings) + ' potential savings today'
-            : 'Compare box sizes'}
-          <I as={IconArrowRight} size={18} />
-        </button>
-        <button className="pulse-demo" aria-label="Play store demo" onClick={() => playDemo()}>
-          <I as={IconPlayerPlayFilled} size={15} /> <span>Play demo</span> {clockText(duration)}
-        </button>
       </div>
     </section>
   )
@@ -439,6 +413,7 @@ export default function Overview() {
   return (
     <>
       <Summary />
+      <BoxFinder />
       <div className="overview-grid">
         <SpendPlot key={range} defaultDays={range === 1 ? 14 : range} />
         <section className="card panel review-panel">

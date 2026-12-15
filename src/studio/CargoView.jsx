@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
 import { presets } from '../cargo.js'
 import { heldId } from '../model.js'
 
@@ -10,10 +10,66 @@ const smooth = (x, a, b) => {
   const u = ramp(x, a, b)
   return u * u * (3 - 2 * u)
 }
-const mint = '#b2ece0'
-const white = '#e1fff6'
-const lime = '#c5fc88'
 const seq = (n, f) => Array.from({ length: n }, (_, i) => f(i))
+
+// Sample in vehicle coordinates, not screen space. The same points stay
+// registered to the glass, door panels and sheet metal throughout an orbit.
+function surfaceSamples() {
+  const groups = [[], [], [], []]
+  function add(layer, x, y, z, size = 1) {
+    groups[layer].push([x, y, z, size])
+  }
+  for (let i = 0; i <= 85; i++) {
+    const x = 2 + i * 2.15
+    const tail = smooth(x, 10, 1)
+    const front = smooth(x, 171, 187)
+    const wind = ramp(x, 113, 144)
+    const roof = 39.8 - 2 * tail - 4.3 * smooth(x, 100, 116)
+    const deck = 15.4 - 0.125 * (x - 144) - 4 * front
+    const z = x < 113 ? roof : x > 144 ? deck : 36.5 - 21.1 * wind
+    const w = 30 + 5 * wind - 2 * tail - 2 * front
+    for (let j = -16; j <= 16; j++) {
+      const f = j / 16
+      const round = 1 - f * f
+      add(
+        x < 111 ? 1 : 2,
+        x + round * (5 * smooth(x, 89, 115) - 1.7 * tail),
+        f * w,
+        z + round * (1.4 + 0.65 * wind),
+        1 - 0.2 * round,
+      )
+    }
+    const arch = Math.min(Math.abs(x - 35), Math.abs(x - 149))
+    const bottom = arch < 19 ? -15 + Math.sqrt(19 * 19 - arch * arch) : -15
+    const belt = 14.8 - 1.3 * tail - 3.7 * smooth(x, 135, 185)
+    for (let j = 0; j <= 27; j++) {
+      const h = -14.5 + 1.94 * j
+      if (h > z - 0.65 || h < bottom) continue
+      const glass = ramp(h, belt, z)
+      const bulge = 1.6 * sin(Math.PI * ramp(h, -17, belt))
+      const y = 37 + bulge - glass * (37 - w) - 3.6 * tail - 3.1 * front
+      add(h > belt ? 2 : 3, x, -y, h, 0.9 + 0.2 * cos((h - 12) / 7))
+      if (j % 2 === 0) add(0, x, y, h, 0.84)
+    }
+  }
+  for (let i = -15; i <= 15; i++) {
+    const s = i / 15
+    for (let j = 0; j <= 22; j++) {
+      const z = -13 + j * 2.1
+      const tilt = smooth(z, 7, 35)
+      add(2, -7.5 + 6 * tilt + s * s * 2.7, (33.5 - 4.5 * tilt) * s, z)
+    }
+  }
+  return groups
+}
+const shellDots = surfaceSamples()
+const floorDots = []
+for (let i = -15; i <= 42; i++) {
+  for (let j = -20; j <= 21; j++) {
+    const fade = 1 - smooth(Math.hypot((i - 15) / 29, j / 19), 0.58, 1)
+    if (fade > 0) floorDots.push([i * 6, j * 6, -30, fade])
+  }
+}
 
 // Small, deterministic paper texture. Keep it in carton-local space so the
 // fibres follow their face, including on a reverse seek.
@@ -84,8 +140,11 @@ export function vehicleShapes(t, packages, selectedId) {
   })
 }
 
-function draw(ctx, t, trip, inspection, selectedId) {
+function draw(ctx, t, trip, inspection, selectedId, displayWidth) {
   const { p, az, el, scale } = camera(t)
+  const mint = inspection ? '#407976' : '#b2ece0'
+  const white = inspection ? '#173c40' : '#e1fff6'
+  const lime = inspection ? '#00675c' : '#c5fc88'
   const path = (points, stroke, alpha = 1, width = 1, fill, curve = false) => {
     if (!alpha) return
     ctx.beginPath()
@@ -104,7 +163,7 @@ function draw(ctx, t, trip, inspection, selectedId) {
     }
     if (stroke) {
       ctx.strokeStyle = stroke
-      ctx.lineWidth = width
+      ctx.lineWidth = inspection ? width * 1.4 : width
       ctx.stroke()
     }
     ctx.globalAlpha = prev
@@ -144,57 +203,84 @@ function draw(ctx, t, trip, inspection, selectedId) {
   ctx.lineJoin = ctx.lineCap = 'round'
 
   // Registration marks and a scanner sweep projected onto the ground.
-  glow([556, 381], 585, 387, '#2b9081', 0.26)
   const ground = (x, y) => p(x, y, -30)
-  const scan = -45 + 270 * (t / 7)
-  for (let i = -10; i <= 15; i++) {
-    const d = i * 12
-    path([ground(d, -135), ground(d, 135)], mint, 0.085, 0.7)
-    path([ground(-115, d), ground(210, d)], mint, 0.085, 0.7)
-    for (let j = -10; j <= 10; j++) {
-      const [x, y] = ground(d, j * 12)
-      if (x < 0 || x > 1160 || y < 0 || y > 770) continue
-      const bright = Math.max(0, 1 - Math.abs(d - scan) / 22)
-      dot([x, y], 1 + bright * 0.75, bright > 0.35 ? '#9ef6d1ab' : '#7bcdbd68')
+  if (inspection) {
+    const mesh = (points, tone, base) => {
+      ctx.beginPath()
+      for (const [x, y, z, size] of points) {
+        const [u, v] = p(x, y, z)
+        if (u < 0 || u > 1160 || v < 0 || v > 770) continue
+        const r = size * base
+        ctx.moveTo(u + r, v)
+        ctx.arc(u, v, r, 0, TAU)
+      }
+      ctx.fillStyle = tone
+      ctx.fill()
     }
-  }
-  for (const r of [87, 89, 111]) {
-    ctx.setLineDash(r === 89 ? [2, 10] : [])
+    mesh(floorDots, '#467f7b54', 1.48)
+    ctx.save()
+    ctx.translate(...ground(91, 0))
+    ctx.rotate(-Math.atan2(sin(el) * sin(az), cos(az)))
+    glow([0, 0], scale * 120, scale * 33, '#466462', 0.21)
+    glow([0, 0], scale * 100, scale * 22, '#5e7371', 0.17)
+    ctx.restore()
+    const tones = ['#47716d22', '#308b805a', '#34877e6a', '#315f6175']
+    shellDots.forEach((group, i) => mesh(group, tones[i], scale * 0.305))
+  } else {
+    glow([556, 381], 585, 387, '#2b9081', 0.26)
+    const scan = -45 + 270 * (t / 7)
+    for (let i = -10; i <= 15; i++) {
+      const d = i * 12
+      path([ground(d, -135), ground(d, 135)], mint, 0.085, 0.7)
+      path([ground(-115, d), ground(210, d)], mint, 0.085, 0.7)
+      for (let j = -10; j <= 10; j++) {
+        const [x, y] = ground(d, j * 12)
+        if (x < 0 || x > 1160 || y < 0 || y > 770) continue
+        const bright = Math.max(0, 1 - Math.abs(d - scan) / 22)
+        dot([x, y], 1 + bright * 0.75, bright > 0.35 ? '#9ef6d1ab' : '#7bcdbd68')
+      }
+    }
+    for (const r of [87, 89, 111]) {
+      ctx.setLineDash(r === 89 ? [2, 10] : [])
+      path(
+        seq(161, (i) => ground(64 + r * cos((i * TAU) / 160), r * sin((i * TAU) / 160))),
+        mint,
+        r === 89 ? 0.27 : 0.16,
+        0.75,
+      )
+    }
+    const endScan = ground(scan, 0)
+    const floorSpacing = (20 * scale) / Math.hypot(cos(az), sin(az) / sin(el))
+    const unit = floorSpacing / 20 / scale
+    const startScan = [
+      endScan[0] - floorSpacing * unit * cos(az),
+      endScan[1] + (floorSpacing * unit * sin(az)) / sin(el),
+    ]
+    path([ground(scan, -120), ground(scan, 120)], mint, 0.25)
     path(
-      seq(161, (i) => ground(64 + r * cos((i * TAU) / 160), r * sin((i * TAU) / 160))),
-      mint,
-      r === 89 ? 0.27 : 0.16,
-      0.75,
+      [ground(scan - 22, -120), ground(scan, -120), ground(scan, 120), ground(scan - 22, 120)],
+      null,
+      0.16,
+      0,
+      gradient(startScan, endScan, '#73ffe000', '#73ffe0'),
     )
+    ctx.save()
+    ctx.translate(...ground(91, 0))
+    ctx.rotate(-Math.atan2(sin(el) * sin(az), cos(az)))
+    glow([0, 0], scale * 121, scale * 44, '#000506', 0.98)
+    ctx.restore()
   }
-  const endScan = ground(scan, 0)
-  const floorSpacing = (20 * scale) / Math.hypot(cos(az), sin(az) / sin(el))
-  const unit = floorSpacing / 20 / scale
-  const startScan = [
-    endScan[0] - floorSpacing * unit * cos(az),
-    endScan[1] + (floorSpacing * unit * sin(az)) / sin(el),
-  ]
-  path([ground(scan, -120), ground(scan, 120)], mint, 0.25)
-  path(
-    [ground(scan - 22, -120), ground(scan, -120), ground(scan, 120), ground(scan - 22, 120)],
-    null,
-    0.16,
-    0,
-    gradient(startScan, endScan, '#73ffe000', '#73ffe0'),
-  )
-  ctx.save()
-  ctx.translate(...ground(91, 0))
-  ctx.rotate(-Math.atan2(sin(el) * sin(az), cos(az)))
-  glow([0, 0], scale * 121, scale * 44, '#000506', 0.98)
-  ctx.restore()
 
   function wheel(x, y) {
     const side = Math.sign(y)
     const at = (a, r, b = 0) => [x + r * cos(a), y + side * b, -14.6 + r * sin(a)]
     const circle = (r, b) => seq(65, (i) => at((i * TAU) / 64, r, b))
-    glow(ground(x, y - side * 5), 15 * scale, 3 * scale, '#000202', 0.93)
+    if (inspection) {
+      glow(ground(x, y - side * 5), 23 * scale, 5.5 * scale, '#4c6766', 0.28)
+      glow(ground(x, y - side * 5), 14 * scale, 2 * scale, '#284947', 0.55)
+    } else glow(ground(x, y - side * 5), 15 * scale, 3 * scale, '#000202', 0.93)
     const inner = circle(15.4, -10)
-    line(inner, mint, 0.24, 1, '#071415')
+    line(inner, mint, 0.24, 1, inspection ? '#949f9e' : '#071415')
     for (let i = 0; i < 56; i++) {
       const a = (i * TAU) / 56
       if (cos(a) > 0.2 && sin(a) > 0.1) continue
@@ -202,14 +288,19 @@ function draw(ctx, t, trip, inspection, selectedId) {
     }
     const upper = p(x, y, 1),
       lower = p(x, y, -30)
-    line(circle(15.4, -0.5), mint, 0.73, 1, gradient(upper, lower, '#204b46', '#0c2323', '#10211f'))
+    const tire = inspection
+      ? gradient(upper, lower, '#f3f8f8', '#d7e2e1', '#9cacab')
+      : gradient(upper, lower, '#204b46', '#0c2323', '#10211f')
+    line(circle(15.4, -0.5), mint, 0.82, 1.45, tire)
     line(circle(14.8, 0), white, 0.25, 0.9)
     line(circle(13.5, 0.2), mint, 0.18, 0.8)
-    line(circle(10.5, 0.35), white, 0.68, 1.45, '#071315')
+    line(circle(10.5, 0.35), white, 0.68, 1.45, inspection ? '#ffffff' : '#071315')
     line(circle(9.7, 0), mint, 0.56, 0.8)
-    line(circle(7.7, -0.3), mint, 0.25, 1, '#23443e')
+    line(circle(7.7, -0.3), mint, 0.34, 1, inspection ? '#6e8886' : '#23443e')
     line(circle(6, -0.3), mint, 0.22, 0.7)
-    const alloy = gradient(upper, lower, '#ecfff8', '#518b81', '#d6f7ee')
+    const alloy = inspection
+      ? gradient(upper, lower, '#fcffff', '#819693', '#ffffff')
+      : gradient(upper, lower, '#ecfff8', '#518b81', '#d6f7ee')
     for (let i = 0; i < 5; i++) {
       const a = (i * TAU) / 5 + 0.33
       for (const d of [-1, 1]) {
@@ -355,9 +446,9 @@ function draw(ctx, t, trip, inspection, selectedId) {
     const glass = gradient(
       p(86, s * 32, 37),
       p(83, s * 37, 12),
-      '#599a934c',
-      '#16464284',
-      '#5e98905e',
+      inspection ? '#d9edee7a' : '#599a934c',
+      inspection ? '#91b6b670' : '#16464284',
+      inspection ? '#cae3dd62' : '#5e98905e',
     )
     for (const outline of [
       [
@@ -452,7 +543,7 @@ function draw(ctx, t, trip, inspection, selectedId) {
       0.8,
       1.15,
       mint,
-      '#184a43',
+      inspection ? '#b9cdcc' : '#184a43',
     )
     trim(
       [
@@ -489,9 +580,10 @@ function draw(ctx, t, trip, inspection, selectedId) {
   }
 
   ctx.save()
-  ctx.globalAlpha = 0.42
+  ctx.globalAlpha = inspection ? 0.145 : 0.42
   wheel(149, 38)
   wheel(35, 38)
+  if (inspection) ctx.globalAlpha = 0.37
   flank(1)
   ctx.restore()
   line(
@@ -505,7 +597,7 @@ function draw(ctx, t, trip, inspection, selectedId) {
     mint,
     0.29,
     1,
-    '#0a2323',
+    inspection ? '#d6e0df6e' : '#0a2323',
   )
   for (const x of [1, 35, 72, 110, 149, 180])
     line(
@@ -552,7 +644,9 @@ function draw(ctx, t, trip, inspection, selectedId) {
     mint,
     0.43,
     1,
-    gradient(p(110, 0, 36), p(144, 0, 14), '#72b3a272', '#184c4938', '#639e9872'),
+    inspection
+      ? gradient(p(110, 0, 36), p(144, 0, 14), '#9ac1bb94', '#e2f4f185', '#94bebaab')
+      : gradient(p(110, 0, 36), p(144, 0, 14), '#72b3a272', '#184c4938', '#639e9872'),
   )
   for (const s of [-1, 1]) {
     arc(
@@ -597,7 +691,7 @@ function draw(ctx, t, trip, inspection, selectedId) {
       mint,
       0.32,
       1,
-      '#24575359',
+      inspection ? '#a0cfcd69' : '#24575359',
     )
   }
   wheel(149, -38)
@@ -618,7 +712,7 @@ function draw(ctx, t, trip, inspection, selectedId) {
     0.86,
     1.28,
     mint,
-    '#1e4e49',
+    inspection ? '#e6eeee' : '#1e4e49',
   )
   arc(
     [
@@ -633,7 +727,7 @@ function draw(ctx, t, trip, inspection, selectedId) {
     0.83,
     1.15,
     white,
-    '#2b605a54',
+    inspection ? '#c3dedb67' : '#2b605a54',
   )
   arc(
     [
@@ -774,7 +868,7 @@ function draw(ctx, t, trip, inspection, selectedId) {
 
   const bay = (x, y, z) => p(x, y - W / 2, z)
   const corners = (z) => [bay(0, 0, z), bay(L, 0, z), bay(L, W, z), bay(0, W, z), bay(0, 0, z)]
-  path(corners(0), mint, 0.9, 1.5, '#123632')
+  path(corners(0), mint, 0.9, 1.5, inspection ? '#eef5f4' : '#123632')
   for (let x = 0; x < L; x += 4) path([bay(x, 0, 0), bay(x, W, 0)], mint, 0.23, 0.76)
   for (let y = 0; y < W; y += 4) path([bay(0, y, 0), bay(L, y, 0)], mint, 0.23, 0.76)
   ctx.setLineDash([4, 5])
@@ -788,8 +882,7 @@ function draw(ctx, t, trip, inspection, selectedId) {
   const boxes = (trip?.packages ?? []).slice().reverse()
   const fade = second ? 0 : smooth(t, 3.01, 3.4)
   const placements = boxes.map((b, i) => {
-    if (inspection)
-      return { ...b, lift: 0, opacity: selectedId != null && selectedId !== b.id ? 0.23 : 1 }
+    if (inspection) return { ...b, lift: 0, opacity: 1 }
     const start = second ? i * 0.12 : 0.28 + i * 0.094
     const f = ramp(local, start, start + 0.67)
     const lift = (1 - f) ** 3 * 33 + fade * 8
@@ -802,10 +895,15 @@ function draw(ctx, t, trip, inspection, selectedId) {
     const pt = (u, v, k = 0) => bay(x + l * u, y + w * v, z + lift + k * h)
     const top = pt(0, 0, 1),
       bottom = pt(0, 0)
-    const palette = active
-      ? ['#e4ffbc', lime, '#b1e879', '#79af4e', '#6d9c47', '#476834']
-      : inspection && b.carrier === 'USPS'
-        ? ['#cce1ec', '#a6c4dc', '#82a6c2', '#6086a4', '#537fa1', '#365772']
+    const muted = inspection && selectedId != null && !active
+    const palette = inspection
+      ? active
+        ? ['#90f3c9', '#35ca9e', '#21b892', '#008676', '#078d79', '#006359']
+        : muted
+          ? ['#ffffff', '#f5f8f8', '#eef2f2', '#dce6e5', '#e1e8e8', '#cad6d4']
+          : ['#ffffff', '#ecf1f0', '#e2eaea', '#c5d1cf', '#c6d2d2', '#a5b5b4']
+      : active
+        ? ['#e4ffbc', lime, '#b1e879', '#79af4e', '#6d9c47', '#476834']
         : b.carrier === 'FedEx'
           ? ['#ffe1be', '#e8ac7b', '#d99262', '#a75a38', '#ad6a45', '#6e3e2b']
           : b.carrier === 'USPS'
@@ -814,8 +912,21 @@ function draw(ctx, t, trip, inspection, selectedId) {
     ctx.save()
     ctx.globalAlpha = opacity
     const c = bay(x + l / 2, y + w / 2, z)
-    glow(c, (w + l) * 0.5 * scale, scale * (w + l) * 0.31, '#080d09', 0.56 / (lift + 1))
-    if (active) glow(pt(0.5, 0.5, 0.5), l * scale, w * scale, '#b1ff78', 0.37)
+    glow(
+      c,
+      (w + l) * 0.5 * scale,
+      scale * (w + l) * 0.31,
+      inspection ? '#435d59' : '#080d09',
+      (inspection ? 0.26 : 0.56) / (lift + 1),
+    )
+    if (active)
+      glow(
+        pt(0.5, 0.5, 0.5),
+        l * scale,
+        w * scale,
+        inspection ? '#40cdad' : '#b1ff78',
+        inspection ? 0.21 : 0.37,
+      )
     // Draw each face in local UV coordinates. Tape, labels, markings and
     // grain inherit the same affine projection as their supporting plane.
     function face(origin, u, v, a, b, kind) {
@@ -833,12 +944,19 @@ function draw(ctx, t, trip, inspection, selectedId) {
       }
       const i = kind * 2
       rect(0, 0, 1, 1, gradient([0, 0], [a * 0.18, b], palette[i], palette[i + 1]))
-      ctx.globalAlpha *= 0.65
+      ctx.globalAlpha *= inspection ? 0.31 : 0.65
       ctx.drawImage(paper(), 0, 0, a, b)
       ctx.globalAlpha = opacity
       if (kind !== 0) {
-        rect(0, 0.73, 1, 0.27, gradient([0, b * 0.73], [0, b], '#27140a00', '#27140a37'))
-        rect(0, 0, 1, 0.05, gradient([0, 0], [0, b * 0.05], '#fff2b525', '#fff2b500'))
+        const base = inspection ? '#234543' : '#27140a'
+        rect(
+          0,
+          0.73,
+          1,
+          0.27,
+          gradient([0, b * 0.73], [0, b], base + '00', base + (inspection ? '20' : '37')),
+        )
+        rect(0, 0, 1, 0.05, gradient([0, 0], [0, b * 0.05], '#ffffff50', '#ffffff00'))
       }
       if (kind === 0) {
         rect(
@@ -846,17 +964,17 @@ function draw(ctx, t, trip, inspection, selectedId) {
           0.427,
           1,
           0.146,
-          gradient([0, b * 0.427], [0, b * 0.573], '#fff9de9c', '#fff9de61', '#fff9de80'),
+          gradient([0, b * 0.427], [0, b * 0.573], '#ffffff92', '#ffffff49', '#ffffff77'),
         )
-        rect(0, 0.496, 1, 0.009, '#5a372574')
-        rect(0, 0.429, 1, 0.007, '#fff8dca6')
-        rect(0, 0.57, 1, 0.008, '#482a1759')
+        rect(0, 0.496, 1, 0.009, '#32414674')
+        rect(0, 0.429, 1, 0.007, '#ffffffa6')
+        rect(0, 0.57, 1, 0.008, '#36474a59')
         const offset = (Number(id) % 4) * 0.024
         const lx = 0.075 + offset,
           ly = 0.647 + offset * 0.42
         const size = Math.min(0.36, 5.9 / l)
         rect(lx, ly + 0.009, size, 0.246, '#442d2142')
-        rect(lx, ly, size, 0.246, '#fffaf0')
+        rect(lx, ly, size, 0.246, '#ffffff')
         rect(lx + size * 0.08, ly + 0.032, size * 0.17, 0.061, '#363f37')
         rect(lx + size * 0.34, ly + 0.031, size * 0.53, 0.014, '#5c6359')
         rect(lx + size * 0.34, ly + 0.065, size * 0.3, 0.012, '#77766d')
@@ -869,6 +987,7 @@ function draw(ctx, t, trip, inspection, selectedId) {
             '#313831',
           )
         // Edge occlusion on a lid tucked against a taller neighbouring box.
+        const shade = inspection ? '#294344' : '#5d2b0d'
         for (const other of placements) {
           if (!other.opacity || other.z + other.h <= z + h || other.lift > 4) continue
           const u0 = Math.max(0, (other.x - x) / l)
@@ -877,18 +996,24 @@ function draw(ctx, t, trip, inspection, selectedId) {
           const v1 = Math.min(1, (other.y + other.w - y) / w)
           ctx.globalAlpha = opacity * other.opacity * (1 - other.lift / 4)
           if (other.y === y + w && u0 < u1)
-            rect(u0, 0.76, u1 - u0, 0.24, gradient([0, b], [0, b * 0.76], '#5d2b0d51', '#5d2b0d00'))
+            rect(
+              u0,
+              0.76,
+              u1 - u0,
+              0.24,
+              gradient([0, b], [0, b * 0.76], shade + '51', shade + '00'),
+            )
           if (other.y + other.w === y && u0 < u1)
-            rect(u0, 0, u1 - u0, 0.24, gradient([0, 0], [0, b * 0.24], '#5d2b0d51', '#5d2b0d00'))
+            rect(u0, 0, u1 - u0, 0.24, gradient([0, 0], [0, b * 0.24], shade + '51', shade + '00'))
           if (other.x === x + l && v0 < v1)
-            rect(0.8, v0, 0.2, v1 - v0, gradient([a, 0], [a * 0.8, 0], '#5d2b0d51', '#5d2b0d00'))
+            rect(0.8, v0, 0.2, v1 - v0, gradient([a, 0], [a * 0.8, 0], shade + '51', shade + '00'))
           if (other.x + other.l === x && v0 < v1)
-            rect(0, v0, 0.2, v1 - v0, gradient([0, 0], [a * 0.2, 0], '#5d2b0d51', '#5d2b0d00'))
+            rect(0, v0, 0.2, v1 - v0, gradient([0, 0], [a * 0.2, 0], shade + '51', shade + '00'))
         }
       } else if (kind === 2) {
-        rect(0.427, 0, 0.146, 0.18, '#fff0c562')
-        rect(0.495, 0, 0.009, 0.17, '#58372073')
-        rect(0.69, 0.69, 0.2, 0.155, '#f7e8ce97')
+        rect(0.427, 0, 0.146, 0.18, '#ffffff62')
+        rect(0.495, 0, 0.009, 0.17, '#39515073')
+        rect(0.69, 0.69, 0.2, 0.155, '#ffffffaf')
         for (let k = 0; k < 9; k++)
           rect(0.712 + 0.018 * k, 0.72, k % 3 ? 0.006 : 0.01, 0.086, '#2b2926')
       } else {
@@ -919,12 +1044,12 @@ function draw(ctx, t, trip, inspection, selectedId) {
     face(top, pt(0, 1, 1), bottom, w, h, 2)
     face(top, pt(1, 0, 1), bottom, l, h, 1)
     face(top, pt(1, 0, 1), pt(0, 1, 1), l, w, 0)
-    path([top, bottom], '#fff6cb', 0.56, 1.04)
-    path([pt(1, 0, 1), top, pt(0, 1, 1)], active ? white : '#fff6d8', 0.91, 1.36)
+    path([top, bottom], '#ffffff', 0.56, 1.04)
+    path([pt(1, 0, 1), top, pt(0, 1, 1)], '#ffffff', 0.91, 1.36)
     path(
       [top, pt(1, 0, 1), pt(1, 1, 1), pt(0, 1, 1), pt(0, 1), bottom, pt(1, 0), pt(1, 0, 1)],
-      active ? lime : '#392619',
-      active ? 1 : 0.6,
+      active ? lime : inspection ? '#365453' : '#392619',
+      active ? 1 : muted ? 0.48 : 0.6,
       active ? 1.9 : 1.22,
     )
     ctx.restore()
@@ -942,25 +1067,26 @@ function draw(ctx, t, trip, inspection, selectedId) {
       }
   const label = (at, text, size, color) => {
     ctx.save()
-    ctx.font = '500 ' + size + 'px "Geist Mono Variable", monospace'
+    ctx.font = (inspection ? '600 ' : '500 ') + size + 'px "Geist Mono Variable", monospace'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = color
-    ctx.shadowColor = '#081313'
+    ctx.shadowColor = inspection ? '#fff' : '#081313'
     ctx.shadowBlur = 6
-    ctx.strokeStyle = '#081313ab'
-    ctx.lineWidth = 4
+    ctx.strokeStyle = inspection ? '#ffffffef' : '#081313ab'
+    ctx.lineWidth = inspection ? 7 : 4
     ctx.strokeText(text, ...at)
     ctx.fillText(text, ...at)
     ctx.restore()
   }
+  const labelSize = inspection ? Math.min(41, Math.max(27, 11700 / displayWidth)) : 18
   const measure = (a, b, offset, value) => {
     const add = ([x, y], k) => [x + offset[0] * k, y + offset[1] * k]
     const start = add(a, 1),
       end = add(b, 1)
     for (const v of [a, b]) {
       path([add(v, 0.14), add(v, 1.08)], mint, 0.37, 0.85)
-      dot(add(v, 1), 2, mint)
+      dot(add(v, 1), inspection ? 3.4 : 2, mint)
     }
     const dx = end[0] - start[0],
       dy = end[1] - start[1]
@@ -969,15 +1095,23 @@ function draw(ctx, t, trip, inspection, selectedId) {
       start[0] + t * dx + (tick * dy) / span,
       start[1] + t * dy - (tick * dx) / span,
     ]
-    const gap = 24 / span
+    const gap = Math.min(
+      0.43,
+      (inspection ? (dx === 0 ? labelSize * 0.79 : labelSize + 8) : 24) / span,
+    )
     path([start, at(0.5 - gap)], mint, 0.8, 0.88)
     path([at(0.5 + gap), end], mint, 0.8, 0.88)
     for (let step = 2; step < value; step += 2) {
       const pct = step / value
       if (Math.abs(pct - 0.5) < gap) continue
-      path([at(pct), at(pct, step % 6 === 0 ? 5 : 2.5)], mint, 0.57, 0.87)
+      path(
+        [at(pct), at(pct, (step % 6 === 0 ? 5 : 2.5) * (inspection ? 1.7 : 1))],
+        mint,
+        0.67,
+        0.87,
+      )
     }
-    label(at(0.5), value + '″', 18, white)
+    label(at(0.5), value + '″', labelSize, white)
   }
 
   // Feather the close-up into the host artboard, never an opaque backing.
@@ -998,11 +1132,22 @@ function draw(ctx, t, trip, inspection, selectedId) {
   ctx.restore()
 
   ctx.save()
-  ctx.globalAlpha = smooth(t, 0.49, 1.35)
+  ctx.globalAlpha = inspection ? 1 : smooth(t, 0.49, 1.35)
   const left = bay(0, W, H)
-  measure(left, bay(L, W, H), [-12, -55], L)
-  measure(left, bay(0, W, 0), [Math.max(31 - left[0], -146), 0], H)
-  measure(bay(0, W, 0), bay(0, 0, 0), [-66, 52], W)
+  const close = smooth(t, 0.45, 2.8)
+  measure(left, bay(L, W, H), inspection ? [-12 - 39 * close, -116 - 12 * close] : [-12, -55], L)
+  measure(
+    left,
+    bay(0, W, 0),
+    [Math.max((inspection ? Math.max(39, labelSize + 3) : 31) - left[0], -146), 0],
+    H,
+  )
+  measure(
+    bay(0, W, 0),
+    bay(0, 0, 0),
+    inspection ? [-51 - 77 * close, 118 - 27 * close] : [-66, 52],
+    W,
+  )
   ctx.restore()
 
   if (inspection) return
@@ -1026,11 +1171,21 @@ function draw(ctx, t, trip, inspection, selectedId) {
 
 export function CargoView({ t, trip, inspection = false, selectedId = null }) {
   const ref = useRef(null)
+  const [width, setWidth] = useState(null)
+  // Refit the lettering on narrow displays without remounting the observer
+  // or forcing a synchronous layout on every frame of a camera move.
   useLayoutEffect(() => {
-    const ctx = ref.current.getContext('2d')
+    if (!inspection || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.round(entry.contentRect.width)))
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [inspection])
+  useLayoutEffect(() => {
+    const canvas = ref.current
+    const ctx = canvas.getContext('2d')
     ctx.setTransform(1.5, 0, 0, 1.5, 0, 0)
-    draw(ctx, t, trip, inspection, selectedId)
-  }, [t, trip, inspection, selectedId])
+    draw(ctx, t, trip, inspection, selectedId, inspection ? (width ?? canvas.clientWidth) : 1160)
+  }, [t, trip, inspection, selectedId, width])
   return (
     <canvas
       ref={ref}

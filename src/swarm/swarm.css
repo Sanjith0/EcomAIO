@@ -1,0 +1,65 @@
+.swarm-layer,
+.swarm-pointer,
+.swarm-trace {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+.swarm-layer {
+  z-index: 6;
+  contain: layout;
+  isolation: isolate;
+  user-select: none;
+}
+.swarm-pointer {
+  color: var(--pointer-ink);
+  visibility: hidden;
+}
+.swarm-trace {
+  overflow: visible;
+}
+.swarm-pointer-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 1;
+}
+.swarm-pointer-tip > svg {
+  transform-origin: 0 0;
+  overflow: visible;
+  filter: drop-shadow(0 1.5px 1.5px #162c3838);
+}
+.swarm-pointer-tip > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  height: 25px;
+  padding: 1px 9px;
+  background: var(--pointer-ink);
+  color: white;
+  box-shadow:
+    0 0 0 1.5px white,
+    0 3px 9px #1423251f;
+  font: 550 12px/1 var(--sans);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.swarm-mark {
+  overflow: visible;
+}
+@media (max-width: 600px) {
+  .swarm-pointer-tip > span {
+    height: 22px;
+    font-size: 11px;
+    padding: 0 7px;
+  }
+  .swarm-pointer-tip > svg {
+    width: 16px;
+    height: 23px;
+  }
+}

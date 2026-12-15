@@ -4,34 +4,22 @@ import {
   IconLayoutDashboard,
   IconBox,
   IconPackages,
-  IconTruckDelivery,
   IconRoute,
-  IconSettings,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconUsers,
-  IconChecks,
   IconMenu2,
   IconX,
   IconHelpCircle,
   IconChevronDown,
-  IconCheck,
   IconRotate,
   IconCalendarEvent,
-  IconClipboardList,
-  IconChevronRight,
-  IconSelector,
   IconCircleCheck,
   IconMessageCircle,
   IconInbox,
   IconInfoCircle,
-  IconFlask,
   IconShoppingBag,
   IconChartLine,
-  IconDeviceMobile,
-  IconCalendar,
-  IconBell,
-  IconPlayerPlayFilled,
 } from '@tabler/icons-react'
 import './base.css'
 import './dashboard.css'
@@ -50,14 +38,13 @@ import {
 import Overview, { SpendExplanation } from './Overview.jsx'
 import Orders, { OrderDetail } from './Orders.jsx'
 import Supplies from './Supplies.jsx'
-import Shipping from './Shipping.jsx'
+import BoxFinder from './packing/BoxFinder.jsx'
+import { makeDesk } from './packing/desk.js'
 import Dispatch, { VehicleSettings } from './Dispatch.jsx'
 import Growth, { VideoReport } from './Growth.jsx'
 import Approvals, { reviews, Decision } from './Review.jsx'
 import { Guide, Reset, Ask } from './Guide.jsx'
-import Theater from './studio/Theater.jsx'
 import { Logo } from './studio/Media.jsx'
-import { duration, clockText } from './studio/story.js'
 import './adaptive.css'
 import './studio/workspace.css'
 
@@ -66,14 +53,13 @@ const nav = [
   ['orders', 'Orders', IconShoppingBag, 'Orders'],
   ['approvals', 'Approvals', IconInbox, 'Approvals'],
   ['finder', 'Box finder', IconPackages, 'Box finder'],
-  ['shipping', 'Shipping rates', IconTruckDelivery, 'Stock boxes & shipping rates'],
   ['supplies', 'Packing supplies', IconBox, 'Packing supplies'],
   ['dispatch', 'Dispatch planner', IconRoute, 'Dispatch planner'],
   ['growth', 'TikTok growth', IconChartLine, 'TikTok growth'],
 ]
 
 function Sidebar({ collapsed, collapse, mobile }) {
-  const { current, go, orders, open, pending, options, playDemo } = useShop()
+  const { current, go, orders, open, pending, options } = useShop()
   const selChannel = current === 'orders' ? options.channel : null
   const scout = current === 'growth' && options.tab === 'scout'
   return (
@@ -85,7 +71,7 @@ function Sidebar({ collapsed, collapse, mobile }) {
             onClick={() => go('overview')}
             aria-label="Store overview"
           >
-            <Logo />
+            <Logo dark={false} />
           </button>
         )}
         <button
@@ -125,20 +111,24 @@ function Sidebar({ collapsed, collapse, mobile }) {
       <div className="side-scroll">
         <nav aria-label="Workspace">
           {nav.map(([key, label, icon]) => (
-            <button
-              key={key}
-              className="side-link"
-              title={collapsed ? label : undefined}
-              aria-label={label}
-              aria-current={key === current && !selChannel && !scout ? 'page' : undefined}
-              onClick={() => go(key)}
-            >
-              <I as={icon} size={20} />
-              {!collapsed && <span>{label}</span>}
-              {key === 'approvals' && pending.length > 0 && (
-                <span className="side-count">{pending.length}</span>
-              )}
-            </button>
+            <React.Fragment key={key}>
+              {key === 'finder' && !collapsed && <p className="rail-group">Fulfillment</p>}
+              {key === 'growth' && !collapsed && <p className="rail-group">Growth</p>}
+              <button
+                key={key}
+                className="side-link"
+                title={collapsed ? label : undefined}
+                aria-label={label}
+                aria-current={key === current && !selChannel && !scout ? 'page' : undefined}
+                onClick={() => go(key)}
+              >
+                <I as={icon} size={20} />
+                {!collapsed && <span>{label}</span>}
+                {key === 'approvals' && pending.length > 0 && (
+                  <span className="side-count">{pending.length}</span>
+                )}
+              </button>
+            </React.Fragment>
           ))}
           <button
             className="side-link"
@@ -177,20 +167,6 @@ function Sidebar({ collapsed, collapse, mobile }) {
       </div>
       <div className="side-foot">
         <button
-          className="side-link side-watch"
-          title="Watch demo"
-          aria-label="Watch demo"
-          onClick={() => playDemo()}
-        >
-          <I as={IconPlayerPlayFilled} size={17} />
-          {!collapsed && (
-            <>
-              <span>Watch demo</span>
-              <small>{clockText(duration)}</small>
-            </>
-          )}
-        </button>
-        <button
           className="side-link"
           title="Demo guide"
           aria-label="Demo guide"
@@ -214,8 +190,11 @@ function Sidebar({ collapsed, collapse, mobile }) {
 }
 
 function Header({ menu }) {
-  const { current, open, range, setRange } = useShop()
-  const title = nav.find((x) => x[0] === current)[3]
+  const { current, open, range, setRange, options } = useShop()
+  const title =
+    current === 'growth' && options.tab === 'scout'
+      ? 'Creator Scout'
+      : nav.find((x) => x[0] === current)[3]
   const titles = { 1: 'Today, Dec 15', 7: 'Last 7 days', 30: 'Last 30 days' }
   return (
     <header className="page-header">
@@ -229,8 +208,7 @@ function Header({ menu }) {
           onClick={() => open('guide')}
           aria-label="Demo data and walkthrough"
         >
-          <I as={IconFlask} size={15} />
-          <span className="mini-brand">Perplexity · </span>Demo data
+          <span className="mini-brand">Perplexity · </span>Sample data
         </button>
       </div>
       <div className="header-actions">
@@ -276,8 +254,8 @@ function Page() {
       return <Orders options={options} />
     case 'approvals':
       return <Approvals />
-    case 'shipping':
-      return <Shipping options={options} />
+    case 'finder':
+      return <BoxFinder full />
     case 'supplies':
       return <Supplies />
     case 'dispatch':
@@ -308,7 +286,7 @@ function Overlay({ data }) {
       <VideoReport id={id} adDay={extra} />,
     ],
     review: [requests[id]?.heading, <Decision id={id} initialRate={extra} />],
-    phone: [requests[id]?.heading, <Decision id={id} startPhone />],
+    phone: [requests[id]?.heading, <Decision id={id} initialRate={extra} startPhone />],
     guide: ['Demo guide', <Guide />],
     store: ['Store details', <Guide source />],
     ask: ['Ask Perplexity', <Ask />],
@@ -329,10 +307,14 @@ function Overlay({ data }) {
   )
 }
 
-function App() {
-  const [s, set] = useState(initState)
-  const [studio, setStudio] = useState({ start: null, back: false })
-  const [page, setPage] = useState({ current: 'overview', options: {}, epoch: 0 })
+export function CommerceApp({ motion, children }) {
+  const [store, set] = useState(initState)
+  const [desk, setDesk] = useState(makeDesk)
+  const [navState, setPage] = useState({ current: 'overview', options: {}, epoch: 0 })
+  // A capture can project a read-only example onto the very same components.
+  // It never writes to the interactive store. No alternate UI or video route.
+  const page = motion?.page ?? navState
+  const s = motion?.store ?? store
   const [range, setRange] = useState(1)
   const [dialog, show] = useState(null)
   const [collapsed, collapse] = useState(false)
@@ -387,28 +369,12 @@ function App() {
     show(null)
     menu(false)
     pop('')
-    if (current === 'finder') {
-      setStudio({ start: null, back: true, seed: options, offset: window.scrollY })
-      window.scrollTo(0, 0)
-      return
-    }
+    if (current === 'finder' && (options.settings || options.order)) setDesk(makeDesk(options))
     setPage((p) => ({ current, options, epoch: p.epoch + 1 }))
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }
-  // Returning from the film keeps the same workspace mounted, including
-  // the active report, selected creator and any unfinished edits.
-  function playDemo(start = 0, program = 'boxes') {
-    show(null)
-    menu(false)
-    pop('')
-    setStudio({ start, program, back: true, offset: window.scrollY })
-    window.scrollTo(0, 0)
-  }
-  function enter(chapter) {
-    setStudio(null)
-    if (chapter) go(chapter.page, { tab: chapter.tab, fromStudio: true })
-    else if (!studio.back) go('overview')
-    else requestAnimationFrame(() => window.scrollTo(0, studio.offset))
+  function playDemo() {
+    go('finder', { run: true })
   }
   function growthTab(tab) {
     setPage((p) => ({ ...p, options: { ...p.options, tab } }))
@@ -421,6 +387,7 @@ function App() {
   }
   function reset() {
     set(initState())
+    setDesk(makeDesk())
     go('overview')
     collapse(false)
     setRange(1)
@@ -434,6 +401,9 @@ function App() {
         setRange,
         orders,
         s,
+        desk: motion?.desk ?? desk,
+        setDesk,
+        motion,
         plan,
         go,
         playDemo,
@@ -451,51 +421,53 @@ function App() {
         reset,
       }}
     >
-      {studio && <Theater initial={studio} onEnter={enter} />}
-      {(!studio || studio.back) && (
-        <div className={'app' + (collapsed ? ' collapsed' : '')} hidden={Boolean(studio)}>
-          <a className="skip" href="#main">
-            Skip to content
-          </a>
-          <aside className="sidebar">
-            <Sidebar collapsed={collapsed} collapse={() => collapse(!collapsed)} />
-          </aside>
-          {mobile && (
-            <dialog
-              ref={mobileRef}
-              className="mobile-sidebar"
-              aria-label="Navigation"
-              onCancel={() => menu(false)}
-              onClick={(e) => {
-                if (e.target === e.currentTarget) menu(false)
-              }}
-            >
-              <Sidebar mobile collapsed={false} collapse={() => menu(false)} />
-            </dialog>
-          )}
-          <main id="main">
-            <div className={'workspace page-' + page.current}>
-              <Header menu={() => menu(true)} />
-              <div className="workspace-body">
-                <Page key={page.epoch} />
-              </div>
+      <div className={'app' + (collapsed ? ' collapsed' : '')}>
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+        <aside className="sidebar">
+          <Sidebar collapsed={collapsed} collapse={() => collapse(!collapsed)} />
+        </aside>
+        {mobile && (
+          <dialog
+            ref={mobileRef}
+            className="mobile-sidebar"
+            aria-label="Navigation"
+            onCancel={() => menu(false)}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) menu(false)
+            }}
+          >
+            <Sidebar mobile collapsed={false} collapse={() => menu(false)} />
+          </dialog>
+        )}
+        <main id="main">
+          <div className={'workspace page-' + page.current}>
+            <Header menu={() => menu(true)} />
+            <div className="workspace-body">
+              <Page key={page.epoch} />
             </div>
-          </main>
-          {dialog && (
-            <Overlay key={[dialog.kind, dialog.id, dialog.extra].join(':')} data={dialog} />
-          )}
-          {notice && (
-            <div className="toast" role="status">
-              <I as={IconCircleCheck} size={20} />
-              <span>{notice}</span>
-              <button className="icon-button" onClick={() => pop('')} aria-label="Dismiss">
-                <I as={IconX} size={16} />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+          </div>
+        </main>
+        {(motion?.dialog ?? dialog) && (
+          <Overlay
+            key={motion?.dialog?.kind ?? [dialog.kind, dialog.id, dialog.extra].join(':')}
+            data={motion?.dialog ?? dialog}
+          />
+        )}
+        {children}
+        {notice && (
+          <div className="toast" role="status">
+            <I as={IconCircleCheck} size={20} />
+            <span>{notice}</span>
+            <button className="icon-button" onClick={() => pop('')} aria-label="Dismiss">
+              <I as={IconX} size={16} />
+            </button>
+          </div>
+        )}
+      </div>
     </Context.Provider>
   )
 }
-createRoot(document.getElementById('root')).render(<App />)
+const mount = document.getElementById('root')
+if (mount) createRoot(mount).render(<CommerceApp />)

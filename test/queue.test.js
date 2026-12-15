@@ -1,26 +1,42 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { initState, todaysOrders } from '../src/model.js'
+import { best, heldId, initState, todaysOrders } from '../src/model.js'
 import { estimatePacking } from '../src/packing.js'
 import { matchOrders, previewOrders, savingsFor } from '../src/packing/queue.js'
 
 const orders = todaysOrders(initState())
 const settings = { mode: 'exact', lb: 3, pad: 0, stack: true, days: 0, qty: 2, dest: 1 }
 
-test('pending merchant orders only, with multi-unit orders first and the held order unchanged', () => {
+test('pending merchant queue puts the hold first, then larger orders', () => {
   const previews = previewOrders(orders, settings)
   assert.equal(previews.length, 19)
   assert.equal(previews[0].order, orders[0])
   assert.equal(previews[0].order.stage, 'On hold')
   assert.deepEqual(
     previews.slice(0, 6).map(({ order }) => order.qty),
-    [3, 3, 2, 2, 2, 1],
+    [2, 3, 2, 2, 2, 1],
   )
   assert.ok(
     previews.every(({ order }) => !order.fba && ['To pack', 'On hold'].includes(order.stage)),
   )
   assert.deepEqual(previewOrders([{ ...orders[0], fba: true }], settings), [])
-  assert.deepEqual(savingsFor(previews), { count: 5, held: 1, savings: 47.09 })
+  assert.deepEqual(savingsFor(previews), { count: 5, held: 1, savings: 40.21 })
+})
+
+test('queue compares against two singles only, regardless of approval, until packed', () => {
+  const state = initState()
+  const queue = () => previewOrders(todaysOrders(state), settings)
+  const [held] = queue()
+  assert.equal(held.order.id, heldId)
+  assert.equal(held.best.total, 22.95)
+  assert.equal(held.savings, 5.49)
+  state.rate = best.index
+  const approved = queue()
+  assert.equal(approved[0].order.qty, 3)
+  assert.equal(approved.find((p) => p.order.id === heldId).savings, 5.49)
+  assert.deepEqual(savingsFor(approved), { count: 5, held: 0, savings: 40.21 })
+  state.packed[heldId] = true
+  assert.ok(!queue().some((p) => p.order.id === heldId))
 })
 
 test('each independent total uses its order quantity and destination but respects all other settings', () => {

@@ -1,19 +1,14 @@
 import React, { useState } from 'react'
 import {
   IconSearch,
-  IconChevronRight,
   IconChevronLeft,
-  IconX,
   IconAlertTriangle,
-  IconCheck,
-  IconPackage,
-  IconMapPin,
   IconTruck,
   IconArrowRight,
 } from '@tabler/icons-react'
 import {
-  heldId,
-  boxFor,
+  cartonForOrder,
+  item,
   weightFor,
   channels,
   names,
@@ -26,7 +21,6 @@ import {
   stores,
   dimsText,
   confirmed,
-  rateById,
   original,
   creators,
   campaigns,
@@ -35,7 +29,6 @@ import {
   Action,
   Brand,
   Channel,
-  PanelTitle,
   Picture,
   Status,
   Select,
@@ -322,7 +315,8 @@ export function OrderDetail({ id }) {
   const trip = plan.trips.findIndex((t) => t.packages.some((p) => p.id === id))
   const held = o.stage === 'On hold'
   const canPack = ready(o)
-  const carton = boxFor(o.qty)
+  const carton = cartonForOrder(o)
+  const compare = (tab) => go('finder', { order: o, settings: { qty: o.qty, dest: o.dest }, tab })
   return (
     <>
       <div className="modal-body stack">
@@ -346,7 +340,8 @@ export function OrderDetail({ id }) {
             <div>
               <strong>Shipping cost needs review</strong>
               <p>
-                Nothing has been printed. This order is off the load plan until you choose a rate.
+                Nothing has been printed. This order stays off the load plan until you approve a
+                rate.
               </p>
             </div>
           </div>
@@ -381,21 +376,23 @@ export function OrderDetail({ id }) {
           </p>
         ) : (
           <div className="detail-section">
-            <h3>Reserved stock box</h3>
+            <h3>{o.special ? 'Reserved made-to-fit box' : 'Reserved stock box'}</h3>
             <p>
-              {o.qty} {o.qty === 1 ? 'item' : 'items'}, 15 × 12 × 10 in each. The plan uses a{' '}
-              {dimsText(carton.inside)} carton, approximately {weightFor(carton)} lb packed.
+              {o.qty} {o.qty === 1 ? 'item' : 'items'}, {dimsText(item)} each.
+              {o.special ? ' Stacked in one box' : ' Packed in one box'} measuring{' '}
+              {dimsText(carton.inside)} inside, approximately {weightFor(carton)} lb packed.
             </p>
             <div className="spread">
-              <RefLink url={carton.url}>Uline {carton.id}</RefLink>
-              <Action onClick={() => go('shipping', { quantity: o.qty, dest: o.dest, id })}>
-                Compare rates
-              </Action>
+              {carton.url ? (
+                <RefLink url={carton.url}>Uline {carton.id}</RefLink>
+              ) : (
+                <span className="muted">
+                  {money(carton.price)} box · {money(o.cost + carton.price)} with label
+                </span>
+              )}
+              <Action onClick={() => compare('rates')}>Compare rates</Action>
             </div>
-            <button
-              className="btn full"
-              onClick={() => go('finder', { order: o, settings: { qty: o.qty, dest: o.dest } })}
-            >
+            <button className="btn full" onClick={() => compare('boxes')}>
               Compare box sizes <Next />
             </button>
           </div>

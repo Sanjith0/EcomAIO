@@ -5,16 +5,52 @@ import {
   archives,
   best,
   boxes,
+  cartonForOrder,
+  heldBox,
   heldId,
   initState,
+  original,
   packingOptions,
   planFor,
   purchase,
+  round,
+  sampleRates,
   stats,
   stockFor,
   todaysOrders,
+  typical,
   videoStats,
+  weightFor,
 } from '../src/model.js'
+import { estimatePacking } from '../src/packing.js'
+
+test('#10482 reserves the finder’s two-cooler stack and quotes one label for that box', () => {
+  const order = todaysOrders(initState()).find((o) => o.id === heldId)
+  assert.equal(order.channel, 'Amazon')
+  assert.equal(order.fba, false)
+  assert.equal(order.items.name, 'Trail Cooler')
+  assert.equal(order.qty, 2)
+  assert.equal(order.city, 'Denver, CO')
+  assert.equal(order.sales, 158)
+  const estimate = estimatePacking({ qty: order.qty, dest: order.dest }).best
+  assert.deepEqual(estimate.cartons, [heldBox])
+  assert.equal(cartonForOrder(order), heldBox)
+  assert.equal(cartonForOrder({ id: 'other', qty: 2 }), boxes[1])
+  assert.deepEqual(heldBox.inside, [15, 12, 20])
+  assert.deepEqual(heldBox.outside, [15.375, 12.375, 20.625])
+  assert.equal(weightFor(heldBox), 7.73)
+  assert.deepEqual(
+    estimate.rates,
+    sampleRates.map((r) => ({ ...r, eligible: true })),
+  )
+  assert.deepEqual([order.carrier, order.service, order.cost], ['FedEx', '2Day', 48.32])
+  assert.equal(typical, 21)
+  assert.equal(order.cost, original.quote)
+  assert.deepEqual([best.carrier, best.service, best.quote], ['UPS', 'Ground', 19.91])
+  assert.equal(round(original.quote - best.quote), 28.41)
+  assert.equal(heldBox.price, 3.04)
+  assert.equal(estimate.total, 22.95)
+})
 
 test('approving the held order books one label without reserving a second carton', () => {
   const state = initState()
@@ -24,15 +60,18 @@ test('approving the held order books one label without reserving a second carton
   assert.equal(held(before).stage, 'On hold')
   assert.equal(held(after).stage, 'To pack')
   assert.equal(held(after).carrier, 'UPS')
-  assert.equal(stats(before).holds, 87.52)
+  assert.equal(stats(before).holds, 48.32)
   assert.deepEqual(stats(after), {
     ...stats(before),
     labels: 53,
     holds: 0,
-    spend: 1065.58,
-    avg: 20.11,
+    spend: 1048.43,
+    avg: 19.78,
   })
-  assert.equal(stockFor(before)[2].used, 3)
+  assert.deepEqual(
+    stockFor(before).map((p) => p.used),
+    [22, 4, 2, 0, 232, 58],
+  )
   assert.deepEqual(
     stockFor(after).map((p) => p.used),
     stockFor(before).map((p) => p.used),
@@ -55,7 +94,7 @@ test('FBA and held sales count as revenue but not booked labels or dispatches', 
   assert.deepEqual(planFor(orders, initState()).packages, [])
   assert.deepEqual(
     stockFor(orders).map((p) => p.used),
-    [0, 0, 1, 0, 8, 2],
+    [0, 0, 0, 0, 8, 2],
   )
 })
 

@@ -1,19 +1,6 @@
 import React, { useState } from 'react'
+import { IconBuildingWarehouse, IconSettings, IconAlertTriangle } from '@tabler/icons-react'
 import {
-  IconRoute,
-  IconBuildingWarehouse,
-  IconSettings,
-  IconCar,
-  IconCalendarEvent,
-  IconCheck,
-  IconMapPin,
-  IconArrowRight,
-  IconAlertTriangle,
-  IconPackage,
-  IconClock,
-} from '@tabler/icons-react'
-import {
-  Action,
   I,
   useShop,
   Brand,
@@ -31,18 +18,7 @@ import {
 } from './core.jsx'
 import { presets } from './cargo.js'
 import LoadDiagram, { carrierColors } from './LoadDiagram.jsx'
-import {
-  planFor,
-  clock,
-  drivers,
-  stops,
-  round,
-  dimsText,
-  boxFor,
-  num,
-  units,
-  heldId,
-} from './model.js'
+import { planFor, clock, stops, round, dimsText, cartonForOrder, units, heldId } from './model.js'
 
 const specsUrl =
   'https://www.hyundainews.com/assets/documents/original/50303-2023PalisadeProductSpecs20220630.pdf'
@@ -421,7 +397,7 @@ function Manifest({ trip, idx, selected, highlight }) {
                 <Picture size={32} item={o.product} />
                 <span className="mono">#{p.id}</span>
               </span>
-              <span className="manifest-hide">{boxFor(o.qty).inside.join(' × ')}</span>
+              <span className="manifest-hide">{cartonForOrder(o).inside.join(' × ')}</span>
               <span className="carrier-key">
                 <i style={{ background: carrierColors[p.carrier] }} />
                 {p.carrier}
@@ -444,11 +420,11 @@ function Manifest({ trip, idx, selected, highlight }) {
 export default function Dispatch({ options }) {
   const { s, plan, open, go } = useShop()
   const [view, show] = useState(options.tab || 'load')
-  // A replay is not an approval. Follow the featured order only once it
-  // actually has a place in this workspace's plan, until a trip is chosen.
-  const [tripId, select] = useState(options.fromStudio ? null : options.trip || 0)
-  const [focus, highlight] = useState(options.fromStudio ? heldId : options.id || null)
-  const [angle, setAngle] = useState(options.fromStudio ? 'Vehicle' : '3D')
+  const [tripId, select] = useState(
+    options.id === heldId && options.trip == null ? null : options.trip || 0,
+  )
+  const [focus, highlight] = useState(options.id || null)
+  const [angle, setAngle] = useState('Vehicle')
   const { trips, unplaced } = plan
   const requested = tripId ?? trips.findIndex((t) => t.packages.some((p) => p.id === heldId))
   const idx = Math.max(0, Math.min(requested, trips.length - 1)),
@@ -530,8 +506,7 @@ export default function Dispatch({ options }) {
             </div>
             {s.rate == null && (
               <button className="held-link" onClick={() => open('review', 'rate')}>
-                {options.fromStudio ? 'Review #' + heldId + ' · Still on hold' : '1 order on hold'}{' '}
-                <Next />
+                {'Review #' + heldId + ' · On hold'} <Next />
               </button>
             )}
           </div>

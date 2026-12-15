@@ -4,7 +4,7 @@ import { estimatePacking } from '../packing.js'
 export function previewOrders(orders, settings) {
   return orders
     .filter((o) => !o.fba && (o.stage === 'To pack' || o.stage === 'On hold'))
-    .sort((a, b) => b.qty - a.qty)
+    .sort((a, b) => Number(b.stage === 'On hold') - Number(a.stage === 'On hold') || b.qty - a.qty)
     .map((order) => {
       const { qty, dest } = order
       const { best, singles, plans } = estimatePacking({ ...settings, qty, dest })

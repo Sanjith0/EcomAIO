@@ -1,35 +1,51 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import {
+  IconAlertCircle,
   IconArrowRight,
   IconArrowUpRight,
   IconBox,
+  IconCheck,
+  IconChevronDown,
   IconChevronRight,
-  IconInfoCircle,
-  IconPlayerPlayFilled,
+  IconDeviceMobile,
+  IconPackageImport,
+  IconPlayerPause,
+  IconPlayerPlay,
   IconRefresh,
   IconRulerMeasure,
+  IconTruckDelivery,
 } from '@tabler/icons-react'
 import { Brand, useShop } from '../core.jsx'
-import { money, names, round, sourceLabel, units } from '../model.js'
-import { Signature, Sample } from '../studio/Media.jsx'
-import { clockText, duration } from '../studio/story.js'
+import {
+  boxes,
+  heldId,
+  money,
+  names,
+  original,
+  round,
+  sourceLabel,
+  typical,
+  units,
+} from '../model.js'
+import { ramp } from '../studio/story.js'
+import { SwarmLayer, SwarmMark } from '../swarm/SwarmLayer.jsx'
 import { AllPlans, CarrierTable, PlanTable } from './Comparison.jsx'
 import { CustomSize, Inputs, Settings, Sheet } from './Controls.jsx'
 import { OrderQueue } from './OrderQueue.jsx'
 import { PackPreview } from './ParcelArt.jsx'
 import { PriceDetail } from './PriceDetail.jsx'
-import { previewOrders, savingsFor } from './queue.js'
 import {
-  compareSizes,
-  comparisonText,
-  defaults,
-  label,
-  orderBy,
-  parcelText,
-  transit,
-  whole,
-  stackWinsOnMaterials,
-} from './present.js'
+  finishAt,
+  inspectors,
+  isReserved,
+  makeDesk,
+  pricedAt,
+  previewIndex,
+  ratesAt,
+  scanTimes,
+} from './desk.js'
+import { compareSizes, comparisonText, label, orderBy, transit, whole } from './present.js'
+import { useRun } from './useRun.js'
 import './finder.css'
 import './panels.css'
 import './responsive.css'
@@ -43,31 +59,6 @@ const titles = {
   large: 'Packing view',
 }
 
-function FinderHeader({ play, back, onEnter }) {
-  return (
-    <header className="pf-head">
-      <Signature />
-      <div className="pf-nav">
-        <Sample />
-        <button className="pf-film" onClick={play} aria-label="Play demo">
-          <IconPlayerPlayFilled size={16} />
-          <span>Play demo</span>
-          <small>{clockText(duration)}</small>
-        </button>
-        <button
-          className="pf-work"
-          onClick={onEnter}
-          aria-label={back ? 'Back to workspace' : 'Open workspace'}
-        >
-          <span>{back ? 'Back to workspace' : 'Open workspace'}</span>
-          <span>Workspace</span>
-          <IconArrowUpRight size={18} stroke={1.7} />
-        </button>
-      </div>
-    </header>
-  )
-}
-
 function NoMatch({ edit, relax }) {
   return (
     <div className="pf-no-result">
@@ -79,310 +70,500 @@ function NoMatch({ edit, relax }) {
           Edit settings
         </button>
         <button className="pf-primary" onClick={relax}>
-          Try made to fit
-          <IconArrowRight size={17} />
+          Try made to fit <IconArrowRight size={17} />
         </button>
       </div>
     </div>
   )
 }
 
-function QueuePeek({ orders, settings, onClick }) {
-  const queue = useMemo(() => previewOrders(orders, settings), [orders, settings])
-  const { count, savings } = savingsFor(queue)
+function RunButton({ clock, disabled, start }) {
+  if (clock.t != null)
+    return (
+      <div className="pf-run is-active" role="group" aria-label="Liveswarm controls">
+        <button
+          aria-label={clock.paused ? 'Resume Liveswarm' : 'Pause Liveswarm'}
+          onClick={clock.toggle}
+        >
+          {clock.paused ? <IconPlayerPlay size={15} /> : <IconPlayerPause size={15} />}
+          {clock.paused ? 'Resume' : 'Pause'}
+        </button>
+        <i />
+        <button aria-label="Skip to results" onClick={clock.finish}>
+          Skip
+        </button>
+      </div>
+    )
   return (
-    <button className="pf-queue-peek" onClick={onClick}>
-      <span>
-        {['Amazon', 'Walmart', 'TikTok'].map((ch) => (
-          <Brand name={ch} key={ch} size={25} />
-        ))}
-      </span>
-      {count > 0 && savings > 0 ? (
-        <span>
-          <b>{money(savings)} potential savings</b> across {count} multi-item orders
-        </span>
-      ) : (
-        <span>
-          <b>{units(queue.length, 'order')}</b> awaiting packing or review
-        </span>
-      )}
-      <IconArrowRight size={18} stroke={1.65} />
+    <button className="pf-run" disabled={disabled} onClick={start}>
+      <SwarmMark size={18} /> Run Liveswarm
     </button>
   )
 }
 
-export default function BoxFinder({ initial, play, onEnter, back }) {
-  const { orders } = useShop()
-  const [settings, setSettings] = useState(() => ({ ...defaults, ...initial?.settings }))
-  const [order, setOrder] = useState(initial?.order ?? null)
-  const [mine, remember] = useState(null)
-  const [chosenId, choose] = useState(null)
-  const [by, rank] = useState('total')
-  const [pickRate, selectRate] = useState(null)
-  const [view, display] = useState(initial?.tab ?? 'boxes')
-  const [modal, open] = useState(null)
-  const data = useMemo(() => compareSizes(settings, mine), [settings, mine])
-  const { plans, singles, custom, myPlan, rejected } = data
+function Handoff({ order, settings, plan, service, open, reset, clock, count }) {
+  const { plan: dispatch, go, cart, change, toast } = useShop()
+  const isHeld = order?.stage === 'On hold'
+  const matched = isReserved(order, settings, plan, service)
+  const specific = order?.id === heldId
+  const trip = dispatch.trips.findIndex((t) => t.packages.some((p) => p.id === order?.id))
+  const catalog = plan?.cartons.every((c) => c.id.startsWith('S-'))
+  const addDraft = () => {
+    const next = [...cart]
+    for (const carton of plan.cartons) {
+      const i = boxes.findIndex((b) => b.id === carton.id)
+      if (i >= 0) next[i] = Math.max(1, next[i])
+    }
+    if (next.some((n, i) => n !== cart[i])) change({ cart: next, po: null })
+    go('supplies')
+    toast('Selected sizes included in your Uline draft. Nothing ordered.')
+  }
+  if (clock.t != null) {
+    const t = clock.t
+    const total = count * (plan?.rates.length ?? 0)
+    const text =
+      t < 1.9
+        ? 'Checking the item and destination'
+        : t < 7.8
+          ? 'Testing ' + whole(count) + (count === 1 ? ' packing option' : ' packing options')
+          : t < pricedAt
+            ? 'Comparing ' + whole(total) + ' sample rates'
+            : !service
+              ? 'No service meets the delivery limit'
+              : matched && isHeld
+                ? 'Ready for your review. No label purchased.'
+                : 'Comparison complete. No order changed.'
+    return (
+      <div className="pf-handoff pf-status">
+        <SwarmMark />
+        <span role="status">{text}</span>
+        <div className="pf-progress">
+          <i style={{ transform: 'scaleX(' + t / finishAt + ')' }} />
+        </div>
+        <button className="pf-link" onClick={clock.cancel}>
+          Cancel
+        </button>
+      </div>
+    )
+  }
+  if (matched && isHeld)
+    return (
+      <div className="pf-handoff pf-alert">
+        <IconAlertCircle size={21} stroke={1.75} />
+        <div>
+          <b>High shipping cost</b>
+          <span>
+            {label(original)} is {money(original.quote)} vs. {money(typical)} typical.
+          </span>
+        </div>
+        <button className="pf-phone" onClick={() => open('phone', 'rate', service.index)}>
+          <IconDeviceMobile size={17} stroke={1.7} /> Phone preview
+        </button>
+        <button
+          className="pf-primary pf-review"
+          onClick={() => open('review', 'rate', service.index)}
+        >
+          Review label <IconArrowRight size={16} />
+        </button>
+      </div>
+    )
+  if (matched)
+    return (
+      <div className="pf-handoff pf-done">
+        <IconCheck size={20} />
+        <div>
+          <b>Approved for #{order.id}</b>
+          <span>
+            {order.carrier} {order.service} · {money(order.cost)} label
+            {trip >= 0 ? ' · Trip ' + (trip + 1) : ' · Check load plan'}
+          </span>
+        </div>
+        <button className="pf-link" onClick={() => open('review', 'rate')}>
+          View decision
+        </button>
+        <button
+          className="pf-primary pf-dispatch"
+          onClick={() => go('dispatch', { id: order.id, trip: Math.max(0, trip) })}
+        >
+          <IconTruckDelivery size={18} /> View load plan
+        </button>
+      </div>
+    )
+  return (
+    <div className="pf-handoff">
+      <div>
+        <b>{order ? sourceLabel(order) : 'Estimate only'}</b>
+        <span>
+          {specific
+            ? 'The reserved box for #' + order.id + ' hasn’t changed.'
+            : 'Confirm protection, packed weight and label eligibility.'}
+        </span>
+      </div>
+      {catalog && (
+        <button className="pf-link" onClick={addDraft}>
+          Add to Uline draft <IconArrowUpRight size={16} />
+        </button>
+      )}
+      {order ? (
+        <button className="pf-soft" onClick={specific ? reset : () => open('order', order.id)}>
+          {specific ? 'Restore #' + order.id : 'View #' + order.id} <IconArrowRight size={16} />
+        </button>
+      ) : (
+        <button className="pf-soft" onClick={reset}>
+          Load #{heldId}
+          <IconArrowRight size={16} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+function samplePose(t, n) {
+  if (t == null) return undefined
+  const transitions = n === 1 ? [] : [...scanTimes.slice(1, n), 7.78]
+  const mesh = transitions.reduce(
+    (m, at) => Math.max(m, ramp(t, at - 0.51, at - 0.04) * (1 - ramp(t, at + 0.04, at + 0.61))),
+    0,
+  )
+  return {
+    progress: 1,
+    mesh,
+    angle: 12 * Math.sin(0.84 * t) * (1 - ramp(t, 8.45, 10.5)),
+    explode: 0.78 * ramp(t, 0.1, 0.81) * (1 - ramp(t, 1.12, 2.08)),
+  }
+}
+
+export default function BoxFinder({ full = false }) {
+  const { orders, desk, setDesk, options, motion, open: overlay } = useShop()
+  const { settings, mine, orderId, chosenId, pickRate, view } = desk
+  const order = orders.find((o) => o.id === orderId && !o.fba)
+  const [modal, sheet] = useState(null)
+  const root = useRef(null)
+  const setFields = (patch) => setDesk((prior) => ({ ...prior, ...patch }))
+  const clock = useRun(motion?.packTime, options.run, () => {
+    setFields({ by: 'total', chosenId: null, pickRate: null, view: 'rates' })
+    const el = root.current
+    if (!el || el.clientWidth > 690 || document.querySelector('dialog[open]')) return
+    const bounds = el.querySelector('.pf-work').getBoundingClientRect()
+    if (bounds.top > innerHeight || bounds.bottom < 0) return
+    requestAnimationFrame(() => {
+      if (el.isConnected)
+        el.querySelector('.pf-handoff')?.scrollIntoView({
+          block: 'end',
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            ? 'instant'
+            : 'smooth',
+        })
+    })
+  })
+  const t = clock.t
+  const running = t != null
+  const by = running ? 'total' : desk.by
+  const { plans, singles, custom, myPlan, rejected } = useMemo(
+    () => compareSizes(settings, mine),
+    [settings, mine],
+  )
   const rows = useMemo(() => orderBy(plans, by), [plans, by])
   const best = rows[0]?.rate ? rows[0] : null
-  const chosen = rows.find((p) => p.id === chosenId) ?? rows[0]
-  const service = chosen?.rates.find((r) => r.index === pickRate && r.eligible) ?? chosen?.rate
+  const chosen = running
+    ? rows[previewIndex(t, rows.length)]
+    : (rows.find((p) => p.id === chosenId) ?? rows[0])
+  const service =
+    (!running && chosen?.rates.find((r) => r.index === pickRate && r.eligible)) || chosen?.rate
   const amount = service ? round(service.quote + chosen.materials) : null
   const reference = by === 'total' ? amount : service?.quote
   const top = rows.slice(0, 4)
   if (chosen && !top.includes(chosen)) top[3] = chosen
+  const agents = useMemo(() => inspectors(Math.max(1, top.length)), [top.length])
   const scale = Math.max(...top.map((p) => p.total || 1))
   const product = order?.product ?? 0
-  const priceView = view === 'rates'
+  const priceView = running ? t >= ratesAt : view === 'rates'
   const isStock = settings.mode === 'stock'
-  const update = (patch, opts = {}) => {
-    const next = { ...settings, ...patch }
-    setSettings(next)
-    if (opts.clear || opts.order || next.qty !== order?.qty || next.dest !== order?.dest)
-      setOrder(opts.order ?? null)
-    if (opts.clear || next.mode !== settings.mode || opts.order) remember(null)
-    choose(null)
-    selectRate(null)
-    open(null)
-    if (opts.clear || opts.order) rank('total')
-    display(
-      next.qty === 1 && next.mode === 'exact' && (!mine || opts.order || opts.clear)
-        ? 'rates'
-        : 'boxes',
-    )
-  }
-  const selectPlan = (p) => {
-    choose(p.id)
-    selectRate(null)
-    open(null)
-    display('boxes')
-  }
-  const sort = (key) => {
-    rank(key)
-    choose(null)
-    selectRate(null)
-  }
-  const switchTab = (rate) => {
-    display(rate ? 'rates' : 'boxes')
-    selectRate(null)
-  }
-  const setCustom = (inside) => {
-    remember(inside)
-    choose(inside ? compareSizes(settings, inside).myPlan?.id : null)
-    selectRate(null)
-    display('boxes')
-    open(null)
-  }
-  const notice =
-    custom && !custom.fits ? 'Your box fits ' + custom.capacity + ' of ' + settings.qty + '.' : null
-  const winnerTie =
-    best &&
-    chosen === best &&
-    by === 'total' &&
-    service === best.rate &&
-    !isStock &&
-    settings.qty === 2 &&
-    !mine &&
-    stackWinsOnMaterials(rows)
+  const reserved = isReserved(order, settings, chosen, service)
+  const scenario =
+    order &&
+    (order.qty !== settings.qty ||
+      order.dest !== settings.dest ||
+      (order.id === heldId && !reserved && !running))
   const deal = best && service ? comparisonText(reference, singles, best[by], settings.qty, by) : ''
+  const activeScan = running && t < (priceView ? pricedAt : 7.78)
+  const reset = () => {
+    clock.cancel()
+    sheet(null)
+    setDesk(makeDesk())
+  }
+  const open = (kind) => {
+    if (running && chosen)
+      setFields({ by, chosenId: chosen.id, pickRate: null, view: priceView ? 'rates' : 'boxes' })
+    clock.cancel()
+    sheet(kind)
+  }
+  const apply = (patch) => {
+    clock.cancel()
+    sheet(null)
+    setFields(patch)
+  }
+  const update = (patch) => {
+    const next = { ...settings, ...patch }
+    const keep = next.mode === settings.mode ? mine : null
+    apply({
+      settings: next,
+      mine: keep,
+      chosenId: null,
+      pickRate: null,
+      view: next.qty === 1 && next.mode === 'exact' && !keep ? 'rates' : 'boxes',
+    })
+  }
+  const load = (o) => {
+    clock.cancel()
+    sheet(null)
+    setDesk(makeDesk({ settings, order: o }))
+    if (root.current.getBoundingClientRect().top < 0)
+      root.current.scrollIntoView({ block: 'start' })
+  }
+  const selectPlan = (p) => apply({ chosenId: p.id, pickRate: null, view: 'boxes' })
+  const sort = (key) => {
+    clock.cancel()
+    setFields({ by: key, chosenId: null, pickRate: null })
+  }
+  const switchTab = (view) => apply({ view, chosenId: chosen?.id ?? null, pickRate: null })
+  const setCustom = (inside) =>
+    apply({
+      mine: inside,
+      chosenId: inside ? compareSizes(settings, inside).myPlan?.id : null,
+      pickRate: null,
+      view: 'boxes',
+    })
+  const start = () => {
+    const bounds = root.current.querySelector('.pf-work').getBoundingClientRect()
+    if (bounds.bottom > window.innerHeight || bounds.top < 0)
+      root.current.scrollIntoView({
+        block: 'start',
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      })
+    clock.run()
+  }
   return (
-    <div className="pf-root">
-      <div className="pf-wrapper">
-        <FinderHeader play={play} back={back} onEnter={() => onEnter()} />
-        <main className="pf-main">
-          <div className="pf-top">
-            <div className="pf-heading">
-              <h1>Box finder</h1>
-              <div className="pf-mode" role="group" aria-label="Box source">
-                <button aria-pressed={!isStock} onClick={() => update({ mode: 'exact' })}>
-                  Made to fit
-                </button>
-                <button aria-pressed={isStock} onClick={() => update({ mode: 'stock' })}>
-                  Stock boxes
-                </button>
-              </div>
-            </div>
-            <div className="pf-toolbox">
-              <button className="pf-action" onClick={() => open('custom')}>
-                <IconRulerMeasure size={18} stroke={1.7} />
-                {mine ? 'Edit my box' : 'Check a box'}
-              </button>
-              <button
-                className="pf-reset"
-                title="Reset inputs"
-                aria-label="Reset inputs"
-                onClick={() => update(defaults, { clear: true })}
-              >
-                <IconRefresh size={18} stroke={1.7} />
-              </button>
-            </div>
-          </div>
-          <Inputs settings={settings} update={update} order={order} open={open} />
-          {(notice || order) && (
-            <div className="pf-live-note" role="status">
-              {order && (
+    <section className="pf-root" ref={root} aria-label="Box finder">
+      <div
+        className={'pf-work' + (running ? ' pf-running' : '') + (activeScan ? ' pf-scanning' : '')}
+      >
+        <div className="pf-top">
+          <div className="pf-heading">
+            {!full && <h2>Box finder</h2>}
+            <button
+              className="pf-open-orders"
+              onClick={() => open('orders')}
+              aria-label={
+                order ? 'Load order, ' + names[order.channel] + ' #' + order.id : 'Load order'
+              }
+            >
+              {order ? <Brand name={order.channel} size={20} /> : <IconPackageImport size={18} />}
+              {order ? (
                 <span>
-                  {names[order.channel]} · {sourceLabel(order)} ·{' '}
-                  {order.stage === 'On hold' ? 'Order stays on hold' : order.stage} · Estimate only
+                  <span>{names[order.channel]} </span>#{order.id}
                 </span>
+              ) : (
+                'Load order'
               )}
-              {notice && (
-                <button onClick={() => open('custom')}>
-                  {notice} Adjust its dimensions <IconArrowRight size={15} />
-                </button>
-              )}
+              <IconChevronDown size={15} stroke={1.65} />
+            </button>
+            {order && (
+              <span
+                className={'pf-stage' + (order.stage === 'On hold' && !scenario ? ' is-hold' : '')}
+              >
+                {scenario ? 'What-if' : order.stage}
+              </span>
+            )}
+          </div>
+          <div className="pf-toolbox">
+            <button
+              className="pf-reset"
+              title="Reset inputs"
+              aria-label="Reset inputs"
+              onClick={reset}
+            >
+              <IconRefresh size={17} stroke={1.7} />
+            </button>
+            <button className="pf-action" onClick={() => open('custom')}>
+              <IconRulerMeasure size={18} stroke={1.65} />
+              {mine ? 'Edit my box' : 'Check a box'}
+            </button>
+            <RunButton clock={clock} start={start} disabled={!chosen} />
+          </div>
+        </div>
+        <Inputs settings={settings} update={update} order={order} open={open} />
+        {custom && !custom.fits && (
+          <div className="pf-live-note" role="status">
+            Your box fits {custom.capacity} of {settings.qty}.{' '}
+            <button className="pf-link" onClick={() => open('custom')}>
+              Adjust its dimensions <IconArrowRight size={15} />
+            </button>
+          </div>
+        )}
+        <div className={'pf-main-result' + (!chosen ? ' pf-empty' : '')}>
+          <div className="pf-model">
+            <div className="pf-mode" role="group" aria-label="Box source">
+              <button aria-pressed={!isStock} onClick={() => update({ mode: 'exact' })}>
+                Made to fit
+              </button>
+              <button aria-pressed={isStock} onClick={() => update({ mode: 'stock' })}>
+                Stock boxes
+              </button>
             </div>
-          )}
-          {chosen ? (
-            <div className="pf-main-result">
+            {chosen ? (
               <PackPreview
                 key={chosen.id + product}
                 plan={chosen}
                 product={product}
                 openLarge={() => open('large')}
+                pose={motion?.pose ?? samplePose(t, top.length)}
+                onInteract={running ? clock.cancel : undefined}
               />
-              <section className="pf-results" aria-label="Packing recommendations">
-                <div className="pf-summary" aria-live="polite" aria-atomic="true">
-                  <span className="pf-mobile-sample">Sample rates</span>
-                  {service ? (
-                    <>
-                      <h2>
-                        {by === 'total' ? 'Ship for ' : 'Postage: '}
-                        <span>{money(reference)}</span>
-                      </h2>
-                      <p>{deal}</p>
-                    </>
-                  ) : (
-                    <div className="pf-no-deadline">
-                      <h2>No rate within {units(settings.days, 'day')}.</h2>
-                      <p>
-                        The items fit.{' '}
-                        <button className="pf-link" onClick={() => update({ days: 0 })}>
-                          Remove the delivery limit
-                        </button>{' '}
-                        to compare rates.
-                      </p>
+            ) : (
+              <NoMatch edit={() => open('settings')} relax={() => update({ mode: 'exact' })} />
+            )}
+          </div>
+          {chosen && (
+            <section className="pf-results" aria-label="Packing recommendations">
+              <div className="pf-summary" aria-live={running ? 'off' : 'polite'} aria-atomic="true">
+                {service ? (
+                  <>
+                    <h3>{money(reference)}</h3>
+                    <div>
+                      <b>{by === 'total' ? 'Estimated total' : 'Postage only'}</b>
+                      <p className={reference > best?.[by] ? 'pf-over' : ''}>{deal}</p>
                     </div>
-                  )}
-                </div>
-                <div className="pf-choices">
-                  <div className="pf-tabs" role="group" aria-label="Compare">
-                    <button aria-pressed={!priceView} onClick={() => switchTab(false)}>
-                      Box options <span>{whole(rows.length)}</span>
-                    </button>
-                    <button aria-pressed={priceView} onClick={() => switchTab(true)}>
-                      Carrier rates <span>{chosen.rates.length}</span>
-                    </button>
-                    {rows.length > 4 && (
-                      <button className="pf-all" onClick={() => open('all')}>
-                        View all
-                        <IconChevronRight size={15} />
-                      </button>
-                    )}
+                  </>
+                ) : (
+                  <div className="pf-no-deadline">
+                    <b>No rate within {units(settings.days, 'day')}.</b>
+                    <p>
+                      The items fit.{' '}
+                      <button className="pf-link" onClick={() => update({ days: 0 })}>
+                        Remove the delivery limit
+                      </button>{' '}
+                      to see rates.
+                    </p>
                   </div>
-                  {priceView ? (
-                    <CarrierTable plan={chosen} onRate={selectRate} chosen={service} />
-                  ) : (
-                    <PlanTable
-                      rows={top}
-                      selected={chosen}
-                      by={by}
-                      onSort={sort}
-                      onPick={selectPlan}
-                      cheapest={best?.[by]}
-                      max={scale}
-                      customID={myPlan?.id}
-                    />
-                  )}
-                  {rejected.length > 0 && (
-                    <p className="pf-footnote">
-                      {rejected.length} of 4 stock sizes excluded for insufficient space.
-                    </p>
-                  )}
-                  {service && (
-                    <div className="pf-service">
-                      <span>
-                        <Brand name={service.carrier} size={24} />
-                        <span>
-                          <b>{label(service)}</b> · {transit(service)}
-                        </span>
-                      </span>
-                      <button className="pf-action" onClick={() => open('details')}>
-                        Cost breakdown <IconArrowUpRight size={17} />
-                      </button>
-                    </div>
-                  )}
-                  {winnerTie && !priceView ? (
-                    <p className="pf-rationale">
-                      All three single boxes tie on postage. The stack uses the least cardboard.
-                    </p>
-                  ) : (
-                    service && (
-                      <p className="pf-rationale">
-                        {parcelText(chosen.cartons.length)} · {money(service.quote)} postage +{' '}
-                        {money(chosen.materials)} for{' '}
-                        {chosen.cartons.length === 1 ? 'the box' : 'boxes'} = {money(amount)} total
-                      </p>
-                    )
+                )}
+              </div>
+              <div className="pf-choices">
+                <div className="pf-tabs" role="group" aria-label="Compare">
+                  <button aria-pressed={!priceView} onClick={() => switchTab('boxes')}>
+                    Box options <span>{whole(rows.length)}</span>
+                  </button>
+                  <button
+                    className="pf-tab-rate"
+                    aria-pressed={priceView}
+                    onClick={() => switchTab('rates')}
+                  >
+                    Carrier rates <span>{chosen.rates.length}</span>
+                  </button>
+                  {rows.length > 4 && (
+                    <button className="pf-all" onClick={() => open('all')}>
+                      View all <IconChevronRight size={15} />
+                    </button>
                   )}
                 </div>
-              </section>
-            </div>
-          ) : (
-            <NoMatch edit={() => open('settings')} relax={() => update({ mode: 'exact' })} />
+                {priceView ? (
+                  <CarrierTable
+                    plan={chosen}
+                    onRate={(index) =>
+                      apply({ chosenId: chosen.id, pickRate: index, view: 'rates' })
+                    }
+                    chosen={service}
+                    time={t}
+                  />
+                ) : (
+                  <PlanTable
+                    rows={top}
+                    selected={chosen}
+                    by={by}
+                    onSort={sort}
+                    onPick={selectPlan}
+                    cheapest={best?.[by]}
+                    max={scale}
+                    customID={myPlan?.id}
+                    time={t}
+                  />
+                )}
+                {rejected.length > 0 && (
+                  <p className="pf-footnote">
+                    {rejected.length} of 4 stock sizes excluded for insufficient space.
+                  </p>
+                )}
+                {service && (
+                  <div className="pf-service">
+                    <span>
+                      <Brand name={service.carrier} size={21} />
+                      <span>
+                        <b>{label(service)}</b> · {transit(service)}
+                      </span>
+                    </span>
+                    <button className="pf-link" onClick={() => open('details')}>
+                      Cost breakdown <IconArrowUpRight size={16} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </section>
           )}
-        </main>
-        <footer className="pf-bottom">
-          <QueuePeek orders={orders} settings={settings} onClick={() => open('orders')} />
-          <span>
-            <IconInfoCircle size={16} stroke={1.7} />
-            Sample rates ·{' '}
-            {settings.pad ? settings.pad + ' in per wall' : 'Preprotected items, no extra padding'}
-          </span>
-        </footer>
-        {modal && (
-          <Sheet kind={modal} title={titles[modal]} onClose={() => open(null)}>
-            {modal === 'orders' && (
-              <OrderQueue
-                orders={orders}
-                settings={settings}
-                onChoose={(o) => update({ qty: o.qty, dest: o.dest }, { order: o })}
-              />
-            )}
-            {modal === 'settings' && (
-              <Settings settings={settings} onApply={(values) => update(values)} />
-            )}
-            {modal === 'custom' && (
-              <CustomSize
-                settings={settings}
-                mine={mine}
-                product={product}
-                chosen={chosen}
-                plans={plans}
-                onSet={setCustom}
-              />
-            )}
-            {modal === 'details' && service && (
-              <PriceDetail plan={chosen} rate={service} settings={settings} />
-            )}
-            {modal === 'large' && (
-              <PackPreview key={chosen.id + product} plan={chosen} product={product} large />
-            )}
-            {modal === 'all' && (
-              <AllPlans
-                rows={rows}
-                select={selectPlan}
-                by={by}
-                chosen={chosen}
-                onSort={sort}
-                customID={myPlan?.id}
-                settings={settings}
-                rejected={rejected}
-              />
-            )}
-          </Sheet>
-        )}
+        </div>
+        <Handoff
+          order={order}
+          settings={settings}
+          plan={chosen}
+          service={service}
+          open={overlay}
+          reset={reset}
+          clock={clock}
+          count={rows.length}
+        />
+        {running && <SwarmLayer time={t} agents={agents} />}
       </div>
-    </div>
+      {full && (
+        <div className="pf-incoming">
+          <h2>Orders awaiting packing or review</h2>
+          <OrderQueue orders={orders} settings={settings} onChoose={load} />
+        </div>
+      )}
+      {modal && (
+        <Sheet kind={modal} title={titles[modal]} onClose={() => sheet(null)}>
+          {modal === 'orders' && <OrderQueue orders={orders} settings={settings} onChoose={load} />}
+          {modal === 'settings' && <Settings settings={settings} onApply={update} />}
+          {modal === 'custom' && (
+            <CustomSize
+              settings={settings}
+              mine={mine}
+              product={product}
+              chosen={chosen}
+              plans={plans}
+              onSet={setCustom}
+            />
+          )}
+          {modal === 'details' && service && (
+            <PriceDetail plan={chosen} rate={service} settings={settings} />
+          )}
+          {modal === 'large' && (
+            <PackPreview key={chosen.id + product} plan={chosen} product={product} large />
+          )}
+          {modal === 'all' && (
+            <AllPlans
+              rows={rows}
+              select={selectPlan}
+              by={by}
+              chosen={chosen}
+              onSort={sort}
+              customID={myPlan?.id}
+              settings={settings}
+              rejected={rejected}
+            />
+          )}
+        </Sheet>
+      )}
+    </section>
   )
 }

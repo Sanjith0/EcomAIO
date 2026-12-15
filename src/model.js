@@ -111,6 +111,43 @@ function attachAttribution(day, list) {
   })
 }
 export const item = [15, 12, 10]
+// Quote the nominal outside size; allow another 1/8 in per axis for loading.
+export const outsideOf = (inside) => inside.map((d, i) => d + (i === 2 ? 0.625 : 0.375))
+const cargoSize = (outside) => outside.map((d) => d + 0.125)
+
+// Shared by the finder and reserved made-to-fit cartons. Material and tare
+// use the six inside faces, not the outside volume used to price a label.
+export function fabricatedCarton(inside, grid) {
+  const [l, w, h] = inside
+  const area = 2 * (l * w + l * h + w * h)
+  const outside = outsideOf(inside)
+  const box = {
+    id: (grid ? 'exact:' : 'custom:') + inside.join('x'),
+    inside: [...inside],
+    outside,
+    ext: cargoSize(outside),
+    area,
+    price: round(0.45 + 0.0018 * area),
+    tare: round(0.0012 * area),
+  }
+  if (!grid) return box
+  const units = vol(grid)
+  return {
+    ...box,
+    units,
+    grid: [...grid],
+    orient: [...item],
+    capacity: units,
+    capacityGrid: [...grid],
+  }
+}
+
+export const heldId = '10482'
+const stack = [1, 1, 2]
+export const heldBox = fabricatedCarton(
+  item.map((d, i) => d * stack[i]),
+  stack,
+)
 const uline = 'https://www.uline.com/Product/Detail/'
 // Interior is used for product fit. Outside is nominal catalog size plus
 // 1/8" per dimension for planning tolerance, never the interior as cargo size.
@@ -181,8 +218,8 @@ export const boxes = [
   },
 ].map((b, k) => ({
   ...b,
-  outside: b.inside.map((d, i) => d + (i === 2 ? 0.625 : 0.375)),
-  ext: b.inside.map((d, i) => d + (i === 2 ? 0.75 : 0.5)),
+  outside: outsideOf(b.inside),
+  ext: cargoSize(outsideOf(b.inside)),
   url:
     uline +
     b.id +
@@ -226,6 +263,7 @@ export const supplies = [
 export const priceEach = (product, qty) =>
   product.tier.filter(([min]) => min <= qty).at(-1)?.[1] || product.tier[0][1]
 export const boxFor = (n) => boxes[n - 1]
+export const cartonForOrder = (o) => (o.id === heldId ? heldBox : boxFor(o.qty))
 export const unitWeight = 3
 export const weightFor = (box, unitLb = unitWeight) => round(box.units * unitLb + box.tare)
 export const freight = [
@@ -281,14 +319,13 @@ export const buildRates = (cartons, lb = unitWeight, dest = 0) =>
       }
     })
     .sort((a, b) => a.quote - b.quote || a.days - b.days)
-export const sampleRates = buildRates([boxes[2]])
+export const sampleRates = buildRates([heldBox])
 export const rateById = (i) => sampleRates.find((r) => r.index === i)
 export const original = rateById(3)
 export const best = sampleRates[0]
-export const historyQuotes = [39.15, 42.3, 42.0, 38.9, 41.2, 40.2, 43.75]
+export const historyQuotes = [19.45, 21.7, 20.8, 19.95, 21, 22.38, 22.44]
 export const typical = [...historyQuotes].sort((a, b) => a - b)[3]
 export const outlier = round((original.quote / typical - 1) * 100)
-export const heldId = '10482'
 export const boxPlans = (n) => {
   const out = []
   function walk(left, max, path) {
@@ -374,9 +411,9 @@ function generateDay(day) {
     const channel = fba ? 'Amazon' : kinds[(rank + day * 3) % kinds.length]
     const product = special ? 0 : (i * 7 + day + Math.floor(i / 5)) % 4
     const dest = places[(i + day * 5) % places.length]
-    const carrier = fba ? 'FBA' : special ? 'FedEx' : carrierLoop[(slot + 5 + day) % 5]
+    const carrier = fba ? 'FBA' : special ? original.carrier : carrierLoop[(slot + 5 + day) % 5]
     const qty = special
-      ? 3
+      ? heldBox.units
       : day === 0 && slot >= 0 && slot < 28
         ? slot === 0
           ? 1
@@ -390,7 +427,7 @@ function generateDay(day) {
           : (i + day * 7) % 7 === 0
             ? 2
             : 1
-    const id = String(10482 - day * 100 - i)
+    const id = String(Number(heldId) - day * 100 - i)
     const stage = fba
       ? 'FBA'
       : special
@@ -578,8 +615,10 @@ export function stockFor(orders) {
   // Opening inventory is a snapshot taken AFTER other handoffs, before the
   // remaining batch was set aside. Reserve the held order but don't dispatch it.
   const demand = orders.filter((o) => ready(o) || o.stage === 'On hold')
-  const need = [1, 2, 3].map((q) => demand.filter((o) => o.qty === q).length)
-  const used = [...need, 0, demand.length * 8, demand.length * 2]
+  // The reserved made-to-fit carton uses consumables, not a catalog box.
+  const cartons = demand.map(cartonForOrder)
+  const need = boxes.map((box) => cartons.filter((carton) => carton === box).length)
+  const used = [...need, demand.length * 8, demand.length * 2]
   const opening = [48, 19, 5, 1, 320, 240]
   const threshold = [12, 6, 4, 0, 120, 60]
   const target = [35, 24, 16, 0, 810, 320]
@@ -642,14 +681,17 @@ const between = (a, b) => travel[a]?.[b] || travel[b]?.[a]
 export const drivers = ['Alex', 'Sam']
 export function planFor(orders, s) {
   const batch = orders.filter(ready)
-  const packages = batch.map((o) => ({
-    id: o.id,
-    carrier: o.carrier,
-    dims: boxFor(o.qty).ext,
-    weight: weightFor(boxFor(o.qty)),
-    units: o.qty,
-    packed: o.stage === 'Packed',
-  }))
+  const packages = batch.map((o) => {
+    const carton = cartonForOrder(o)
+    return {
+      id: o.id,
+      carrier: o.carrier,
+      dims: carton.ext,
+      weight: weightFor(carton),
+      units: o.qty,
+      packed: o.stage === 'Packed',
+    }
+  })
   const { trips, unplaced } = packTrips(packages, s.bay)
   const assignments = Array.from({ length: s.staff }, () => [])
   const q = packages.filter((p) => !p.packed)

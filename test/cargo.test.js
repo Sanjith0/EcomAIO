@@ -1,9 +1,41 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { packTrips } from '../src/cargo.js'
-import { initState, planFor, todaysOrders } from '../src/model.js'
+import {
+  best,
+  heldBox,
+  heldId,
+  initState,
+  planFor,
+  sampleRates,
+  todaysOrders,
+} from '../src/model.js'
 
 const ids = (items) => items.map((p) => p.id).sort()
+
+test('only approval puts #10482 on the selected carrier’s trip with its reserved box', () => {
+  const state = initState()
+  const featured = (p) => p.id === heldId
+  assert.ok(!planFor(todaysOrders(state), state).packages.some(featured))
+  for (const rate of sampleRates) {
+    const approved = { ...state, rate: rate.index }
+    const orders = todaysOrders(approved)
+    const order = orders.find(featured)
+    assert.equal(order.cost, rate.quote)
+    assert.equal(order.service, rate.service)
+    const { trips } = planFor(orders, approved)
+    const loaded = trips.flatMap((t) => t.packages).filter(featured)
+    assert.equal(loaded.length, 1)
+    assert.equal(loaded[0].carrier, rate.carrier)
+    assert.equal(loaded[0].weight, 7.73)
+    assert.equal(loaded[0].units, 2)
+    assert.deepEqual(loaded[0].dims, heldBox.ext)
+    assert.deepEqual(loaded[0].dims, [15.5, 12.5, 20.75])
+    const trip = trips.find((t) => t.packages.some(featured))
+    assert.equal(trip.route.find((stop) => stop.packages.some(featured)).key, rate.carrier)
+    if (rate.index === best.index) assert.equal(trip, trips[1])
+  }
+})
 
 test('a rotated exact fit ships while oversized, overweight and invalid cargo stay behind', () => {
   const bay = { length: 10, width: 6, height: 4, payload: 8 }

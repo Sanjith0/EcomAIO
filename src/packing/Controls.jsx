@@ -6,11 +6,10 @@ import {
   IconCheck,
   IconChevronDown,
   IconMinus,
-  IconPackageImport,
   IconPlus,
   IconX,
 } from '@tabler/icons-react'
-import { Brand, Picture } from '../core.jsx'
+import { Picture } from '../core.jsx'
 import { destinations, money, products, units, round, item } from '../model.js'
 import { checkCarton } from '../packing.js'
 import { defaults, dims, label, whole } from './present.js'
@@ -115,7 +114,7 @@ export function Inputs({ settings, update, order, open }) {
   return (
     <section className="pf-inputs" aria-label="Shipment">
       <div className="pf-pitem">
-        <Picture item={product} size={48} />
+        <Picture item={product} size={40} />
         <div>
           <b>{products[product].name}</b>
           <span>{dims(item)} in each</span>
@@ -126,7 +125,7 @@ export function Inputs({ settings, update, order, open }) {
         <Qty value={qty} onValue={(qty) => update({ qty })} />
       </div>
       <label className="pf-lane">
-        <span>From Richardson, TX</span>
+        <span>Ship to</span>
         <span className="pf-lane-val">
           <b>{destinations[dest].name}</b>
           <IconChevronDown size={16} />
@@ -144,24 +143,15 @@ export function Inputs({ settings, update, order, open }) {
         </span>
       </label>
       <button className="pf-config" onClick={() => open('settings')} aria-label="Packing settings">
-        <IconAdjustmentsHorizontal size={21} stroke={1.65} />
         <span>
-          <span>
-            {lb} lb each · {pad ? pad + ' in' : 'No'} padding
-          </span>
           <b>
-            {stack ? 'Can stack' : 'No stacking'} · {days ? days + ' day limit' : 'Any speed'}
+            {lb} lb each · {pad ? pad + ' in' : 'No'} padding
           </b>
+          <span>
+            {stack ? 'Can stack' : 'No stacking'} · {days ? days + ' day limit' : 'Any speed'}
+          </span>
         </span>
-      </button>
-      <button type="button" className="pf-open-orders" onClick={() => open('orders')}>
-        {order ? (
-          <Brand name={order.channel} size={20} />
-        ) : (
-          <IconPackageImport size={20} stroke={1.7} />
-        )}
-        {order ? '#' + order.id : 'Load order'}
-        <IconChevronDown size={15} />
+        <IconAdjustmentsHorizontal size={19} stroke={1.65} />
       </button>
     </section>
   )

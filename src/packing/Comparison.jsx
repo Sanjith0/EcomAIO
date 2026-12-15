@@ -9,6 +9,7 @@ import {
 import { Brand } from '../core.jsx'
 import { money, round, units } from '../model.js'
 import { ParcelMark } from './ParcelArt.jsx'
+import { ramp } from '../studio/story.js'
 import { boxGroups, dims, label, parcelText, shapeText, shortSize, whole } from './present.js'
 
 function Column({ by, onSort, name, children }) {
@@ -24,9 +25,13 @@ function Column({ by, onSort, name, children }) {
     </button>
   )
 }
-function PriceMark({ postage, boxes, scale }) {
+function PriceMark({ postage, boxes, scale, progress = 1 }) {
   return (
-    <div className="pf-cost-line" aria-hidden="true">
+    <div
+      className="pf-cost-line"
+      aria-hidden="true"
+      style={{ transform: 'scaleX(' + progress + ')' }}
+    >
       <i style={{ width: (100 * postage) / scale + '%' }} />
       <b style={{ width: (100 * boxes) / scale + '%' }} />
     </div>
@@ -73,6 +78,7 @@ export function PlanTable({
   customID,
   max,
   all = false,
+  time,
 }) {
   const tie = rows.filter((p) => p[by] != null && p[by] === cheapest).length > 1
   return (
@@ -95,14 +101,16 @@ export function PlanTable({
           Total
         </Column>
       </div>
-      {rows.map((p) => {
+      {rows.map((p, i) => {
         const current = p === selected,
           win = p[by] != null && p[by] === cheapest
         const name = p.id === customID ? 'Your box' : shapeText(p)
+        const progress = time == null ? 1 : ramp(time, 3.5 + i * 0.55, 6.55 + i * 0.25)
         return (
           <button
             key={p.id}
             type="button"
+            data-row={i}
             title={shortSize(p) + ' in · ' + name}
             aria-pressed={current}
             onClick={() => onPick(p)}
@@ -128,7 +136,9 @@ export function PlanTable({
             <span className="pf-post-col">{p.rate ? money(p.postage) : '—'}</span>
             <span className="pf-box-col">{money(p.materials)}</span>
             <span className="pf-final">{p.rate ? money(p.total) : '—'}</span>
-            {p.rate && <PriceMark postage={p.postage} boxes={p.materials} scale={max} />}
+            {p.rate && (
+              <PriceMark postage={p.postage} boxes={p.materials} scale={max} progress={progress} />
+            )}
             {win && <span className="pf-cheap">{tie ? 'Tied low' : 'Lowest'}</span>}
             <span className="pf-dot-select" aria-hidden="true">
               {current && <IconCheck size={13} stroke={2.4} />}
@@ -140,7 +150,7 @@ export function PlanTable({
   )
 }
 
-export function CarrierTable({ plan, onRate, chosen }) {
+export function CarrierTable({ plan, onRate, chosen, time }) {
   const rows = plan.rates,
     max = Math.max(...rows.map((r) => r.quote)) + plan.materials
   const ordered = [...rows].sort((a, b) => Number(b.eligible) - Number(a.eligible))
@@ -152,13 +162,14 @@ export function CarrierTable({ plan, onRate, chosen }) {
         <span>Postage</span>
         <span>Total</span>
       </div>
-      {ordered.map((r) => {
+      {ordered.map((r, i) => {
         const win = r.eligible && r.quote === plan.postage,
           current = chosen === r
         return (
           <button
             type="button"
             key={r.index}
+            data-row={i}
             className={'pf-rank-row pf-rank' + (win ? ' pf-win' : '')}
             onClick={() => onRate(r.index)}
             aria-pressed={current}
@@ -184,7 +195,12 @@ export function CarrierTable({ plan, onRate, chosen }) {
             <span>{units(r.days, 'day')}</span>
             <span>{money(r.quote)}</span>
             <span className="pf-final">{money(round(r.quote + plan.materials))}</span>
-            <PriceMark postage={r.quote} boxes={plan.materials} scale={max} />
+            <PriceMark
+              postage={r.quote}
+              boxes={plan.materials}
+              scale={max}
+              progress={time == null ? 1 : ramp(time, 9.84 + i * 0.28, 11.48 + i * 0.28)}
+            />
             {win && <span className="pf-cheap">Cheapest</span>}
             <span className="pf-dot-select" aria-hidden="true">
               {current && <IconCheck size={13} stroke={2.4} />}

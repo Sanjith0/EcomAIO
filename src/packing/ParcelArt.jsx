@@ -118,12 +118,12 @@ export function ParcelMark({ plan }) {
 
 const prefersReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-function Assembly({ cartons, product, angle, expanded, replay }) {
+function Assembly({ cartons, product, angle, expanded, replay, pose }) {
   const [progress, setProgress] = useState(() => (prefersReduced() ? 1 : 0))
   const [spread, setSpread] = useState(0)
   const current = useRef(0)
   useEffect(() => {
-    if (prefersReduced()) return setProgress(1)
+    if (pose || prefersReduced()) return setProgress(1)
     const start = performance.now()
     let id
     function run(stamp) {
@@ -160,10 +160,14 @@ function Assembly({ cartons, product, angle, expanded, replay }) {
         <div key={i}>
           <PackModel
             carton={carton}
-            progress={progress}
-            angle={clamp(angle - (prefersReduced() ? 0 : 10 * (1 - out(progress, 0, 1))), -20, 20)}
+            progress={pose?.progress ?? progress}
+            angle={
+              pose?.angle ??
+              clamp(angle - (prefersReduced() ? 0 : 10 * (1 - out(progress, 0, 1))), -20, 20)
+            }
             product={product}
-            explode={spread}
+            explode={pose?.explode ?? spread}
+            mesh={pose?.mesh ?? 0}
           />
           {cartons.length > 1 && (
             <span>
@@ -176,7 +180,7 @@ function Assembly({ cartons, product, angle, expanded, replay }) {
   )
 }
 
-export function PackPreview({ plan, product, openLarge, large = false }) {
+export function PackPreview({ plan, product, openLarge, large = false, pose, onInteract }) {
   const [angle, changeAngle] = useState(0)
   const [expanded, expand] = useState(false)
   const [replay, setReplay] = useState(0)
@@ -192,7 +196,11 @@ export function PackPreview({ plan, product, openLarge, large = false }) {
     num === 2 ? (same ? '2 × (' + dims(box.inside) + ')' : 'Two different boxes') : dims(box.inside)
   const rotate = (d) => changeAngle((a) => clamp(a + d, -20, 20))
   return (
-    <figure className={'pf-preview' + (large ? ' is-large' : '')}>
+    <figure
+      className={'pf-preview' + (large ? ' is-large' : '')}
+      onPointerDownCapture={onInteract}
+      onKeyDownCapture={onInteract}
+    >
       <div
         className="pf-figure-frame"
         onPointerDown={(e) => {
@@ -218,6 +226,7 @@ export function PackPreview({ plan, product, openLarge, large = false }) {
           angle={angle}
           expanded={expanded}
           replay={replay}
+          pose={pose}
         />
         {!large && (
           <button
@@ -255,6 +264,8 @@ export function PackPreview({ plan, product, openLarge, large = false }) {
         </button>
         <i />
         <button
+          aria-label="Replay packing"
+          title="Replay packing"
           onClick={() => {
             expand(false)
             changeAngle(0)
@@ -262,7 +273,6 @@ export function PackPreview({ plan, product, openLarge, large = false }) {
           }}
         >
           <IconArrowBackUp size={18} />
-          Replay
         </button>
       </div>
       <figcaption>

@@ -8,11 +8,10 @@
   padding: 4px 10px 3px;
   container-type: inline-size;
 }
-.inspection-pack canvas {
-  max-width: 425px;
-  margin: auto;
-}
 .inspection-vehicle {
+  --inspection-lime: #00776e;
+  background: #fff;
+  color: #243f41;
   margin: 12px 0 9px;
 }
 .inspection-stage {
@@ -36,12 +35,12 @@
 .inspection-stage polygon:hover,
 .inspection-stage polygon:focus-visible {
   stroke: var(--inspection-lime);
-  fill: #d9ffc122;
-  stroke-width: 2px;
+  fill: #1cb89424;
+  stroke-width: 1.7px;
 }
 .inspection-stage polygon:focus-visible {
-  stroke: #fff;
-  filter: drop-shadow(0 0 3px #00130a);
+  stroke: #004f50;
+  filter: drop-shadow(0 0 1.5px #fff);
 }
 .inspection-bar {
   display: flex;
@@ -63,19 +62,9 @@
   white-space: nowrap;
   border-radius: 7px;
 }
-.inspection-pack .inspection-bar button {
-  min-width: 75px;
-  justify-content: flex-start;
-}
 .inspection-bar button:is(:hover, :active):not(:disabled) {
   color: #fff;
   background: #c5fc8812;
-}
-.inspection-time {
-  font: 12px var(--mono);
-  color: #c5d8d1;
-  white-space: nowrap;
-  padding-right: 4px;
 }
 .inspection-bar input[type='range'] {
   flex: 1 1 0;
@@ -94,12 +83,59 @@
   outline: 2px solid var(--inspection-lime);
   outline-offset: -2px;
 }
+.inspection-vehicle .inspection-bar {
+  border-top-color: #e7eded;
+  padding: 4px 2px 0;
+}
+.inspection-vehicle .inspection-bar button {
+  color: #315657;
+  background: transparent;
+  padding: 0 7px;
+}
+.inspection-vehicle .inspection-bar button:is(:hover, :active):not(:disabled) {
+  color: #00675d;
+  background: #edf8f6;
+}
+.inspection-vehicle .inspection-bar input[type='range'] {
+  --vehicle-rail: linear-gradient(
+    to right,
+    #007c73 var(--vehicle-zoom),
+    #dae5e4 var(--vehicle-zoom)
+  );
+  color-scheme: light;
+  appearance: none;
+}
+.inspection-vehicle input[type='range']::-webkit-slider-runnable-track {
+  background: var(--vehicle-rail);
+  height: 4px;
+  border-radius: 4px;
+}
+.inspection-vehicle input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  background: #fff;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--inspection-lime);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #184a4433;
+  margin-top: -6px;
+}
+.inspection-vehicle input[type='range']::-moz-range-track {
+  background: var(--vehicle-rail);
+  height: 4px;
+  border-radius: 4px;
+}
+.inspection-vehicle input[type='range']::-moz-range-thumb {
+  background: #fff;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--inspection-lime);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #184a4433;
+}
 @container (width < 300px) {
   .inspection-bar {
     gap: 6px;
     font-size: 12px;
-  }
-  .inspection-pack .inspection-bar button {
-    min-width: 68px;
   }
 }
