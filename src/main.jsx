@@ -31,7 +31,7 @@ import {
   IconDeviceMobile,
   IconCalendar,
   IconBell,
-  IconBuildingStore,
+  IconPlayerPlayFilled,
 } from '@tabler/icons-react'
 import './base.css'
 import './dashboard.css'
@@ -55,7 +55,11 @@ import Dispatch, { VehicleSettings } from './Dispatch.jsx'
 import Growth, { VideoReport } from './Growth.jsx'
 import Approvals, { reviews, Decision } from './Review.jsx'
 import { Guide, Reset, Ask } from './Guide.jsx'
+import Theater from './studio/Theater.jsx'
+import { Logo } from './studio/Media.jsx'
+import { duration, clockText } from './studio/story.js'
 import './adaptive.css'
+import './studio/workspace.css'
 
 const nav = [
   ['overview', 'Overview', IconLayoutDashboard, 'Store overview'],
@@ -68,8 +72,9 @@ const nav = [
 ]
 
 function Sidebar({ collapsed, collapse, mobile }) {
-  const { current, go, orders, open, pending, options } = useShop()
+  const { current, go, orders, open, pending, options, playDemo } = useShop()
   const selChannel = current === 'orders' ? options.channel : null
+  const scout = current === 'growth' && options.tab === 'scout'
   return (
     <div className="side-wrap">
       <div className="side-top">
@@ -77,10 +82,9 @@ function Sidebar({ collapsed, collapse, mobile }) {
           <button
             className="workspace-home"
             onClick={() => go('overview')}
-            aria-label="EcomAIO home"
+            aria-label="Store overview"
           >
-            <I as={IconBuildingStore} size={23} />
-            EcomAIO
+            <Logo />
           </button>
         )}
         <button
@@ -125,7 +129,7 @@ function Sidebar({ collapsed, collapse, mobile }) {
               className="side-link"
               title={collapsed ? label : undefined}
               aria-label={label}
-              aria-current={key === current && !selChannel ? 'page' : undefined}
+              aria-current={key === current && !selChannel && !scout ? 'page' : undefined}
               onClick={() => go(key)}
             >
               <I as={icon} size={20} />
@@ -135,6 +139,16 @@ function Sidebar({ collapsed, collapse, mobile }) {
               )}
             </button>
           ))}
+          <button
+            className="side-link"
+            title={collapsed ? 'Creator Scout' : undefined}
+            aria-label="Creator Scout"
+            aria-current={scout ? 'page' : undefined}
+            onClick={() => go('growth', { tab: 'scout' })}
+          >
+            <I as={IconUsers} size={20} />
+            {!collapsed && <span>Creator Scout</span>}
+          </button>
         </nav>
         <div className="channels">
           {!collapsed && <p>Sales channels</p>}
@@ -161,6 +175,20 @@ function Sidebar({ collapsed, collapse, mobile }) {
         </div>
       </div>
       <div className="side-foot">
+        <button
+          className="side-link side-watch"
+          title="Watch demo"
+          aria-label="Watch demo"
+          onClick={() => playDemo()}
+        >
+          <I as={IconPlayerPlayFilled} size={17} />
+          {!collapsed && (
+            <>
+              <span>Watch demo</span>
+              <small>{clockText(duration)}</small>
+            </>
+          )}
+        </button>
         <button
           className="side-link"
           title="Demo guide"
@@ -241,7 +269,7 @@ function Header({ menu }) {
 }
 
 function Page() {
-  const { current, options, open, s, change, toast } = useShop()
+  const { current, options, open, s, change, toast, growthTab } = useShop()
   switch (current) {
     case 'orders':
       return <Orders options={options} />
@@ -261,7 +289,8 @@ function Page() {
           saved={s.growth}
           onSave={(growth) => change({ growth })}
           toast={toast}
-          startTab={options.tab || 'affiliates'}
+          tab={options.tab || 'affiliates'}
+          setTab={growthTab}
         />
       )
     default:
@@ -301,6 +330,7 @@ function Overlay({ data }) {
 
 function App() {
   const [s, set] = useState(initState)
+  const [studio, setStudio] = useState({ start: null, back: false })
   const [page, setPage] = useState({ current: 'overview', options: {}, epoch: 0 })
   const [range, setRange] = useState(1)
   const [dialog, show] = useState(null)
@@ -359,6 +389,24 @@ function App() {
     setPage((p) => ({ current, options, epoch: p.epoch + 1 }))
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }
+  // Returning from the film keeps the same workspace mounted, including
+  // the active report, selected creator and any unfinished edits.
+  function playDemo(start = 0) {
+    show(null)
+    menu(false)
+    pop('')
+    setStudio({ start, back: true, offset: window.scrollY })
+    window.scrollTo(0, 0)
+  }
+  function enter(chapter) {
+    setStudio(null)
+    if (chapter) go(chapter.page, { tab: chapter.tab, fromStudio: true })
+    else if (!studio.back) go('overview')
+    else requestAnimationFrame(() => window.scrollTo(0, studio.offset))
+  }
+  function growthTab(tab) {
+    setPage((p) => ({ ...p, options: { ...p.options, tab } }))
+  }
   function orderChannel(channel) {
     setPage((p) => ({
       ...p,
@@ -382,6 +430,8 @@ function App() {
         s,
         plan,
         go,
+        playDemo,
+        growthTab,
         orderChannel,
         change,
         open,
@@ -395,45 +445,50 @@ function App() {
         reset,
       }}
     >
-      <div className={'app' + (collapsed ? ' collapsed' : '')}>
-        <a className="skip" href="#main">
-          Skip to content
-        </a>
-        <aside className="sidebar">
-          <Sidebar collapsed={collapsed} collapse={() => collapse(!collapsed)} />
-        </aside>
-        {mobile && (
-          <dialog
-            ref={mobileRef}
-            className="mobile-sidebar"
-            aria-label="Navigation"
-            onCancel={() => menu(false)}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) menu(false)
-            }}
-          >
-            <Sidebar mobile collapsed={false} collapse={() => menu(false)} />
-          </dialog>
-        )}
-        <main id="main">
-          <div className={'workspace page-' + page.current}>
-            <Header menu={() => menu(true)} />
-            <div className="workspace-body">
-              <Page key={page.epoch} />
+      {studio && <Theater initial={studio} onEnter={enter} />}
+      {(!studio || studio.back) && (
+        <div className={'app' + (collapsed ? ' collapsed' : '')} hidden={Boolean(studio)}>
+          <a className="skip" href="#main">
+            Skip to content
+          </a>
+          <aside className="sidebar">
+            <Sidebar collapsed={collapsed} collapse={() => collapse(!collapsed)} />
+          </aside>
+          {mobile && (
+            <dialog
+              ref={mobileRef}
+              className="mobile-sidebar"
+              aria-label="Navigation"
+              onCancel={() => menu(false)}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) menu(false)
+              }}
+            >
+              <Sidebar mobile collapsed={false} collapse={() => menu(false)} />
+            </dialog>
+          )}
+          <main id="main">
+            <div className={'workspace page-' + page.current}>
+              <Header menu={() => menu(true)} />
+              <div className="workspace-body">
+                <Page key={page.epoch} />
+              </div>
             </div>
-          </div>
-        </main>
-        {dialog && <Overlay key={[dialog.kind, dialog.id, dialog.extra].join(':')} data={dialog} />}
-        {notice && (
-          <div className="toast" role="status">
-            <I as={IconCircleCheck} size={20} />
-            <span>{notice}</span>
-            <button className="icon-button" onClick={() => pop('')} aria-label="Dismiss">
-              <I as={IconX} size={16} />
-            </button>
-          </div>
-        )}
-      </div>
+          </main>
+          {dialog && (
+            <Overlay key={[dialog.kind, dialog.id, dialog.extra].join(':')} data={dialog} />
+          )}
+          {notice && (
+            <div className="toast" role="status">
+              <I as={IconCircleCheck} size={20} />
+              <span>{notice}</span>
+              <button className="icon-button" onClick={() => pop('')} aria-label="Dismiss">
+                <I as={IconX} size={16} />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </Context.Provider>
   )
 }

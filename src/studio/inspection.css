@@ -1,0 +1,105 @@
+.inspection {
+  --inspection-lime: #c5fc88;
+  width: 100%;
+  min-width: 0;
+  background: #081313;
+  color: #e4f5ee;
+  border-radius: 12px;
+  padding: 4px 10px 3px;
+  container-type: inline-size;
+}
+.inspection-pack canvas {
+  max-width: 425px;
+  margin: auto;
+}
+.inspection-vehicle {
+  margin: 12px 0 9px;
+}
+.inspection-stage {
+  position: relative;
+  max-width: 680px;
+  margin: auto;
+}
+.inspection-stage svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.inspection-stage polygon {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.inspection-stage polygon:hover,
+.inspection-stage polygon:focus-visible {
+  stroke: var(--inspection-lime);
+  fill: #d9ffc122;
+  stroke-width: 2px;
+}
+.inspection-stage polygon:focus-visible {
+  stroke: #fff;
+  filter: drop-shadow(0 0 3px #00130a);
+}
+.inspection-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #e4f5ee24;
+  padding: 3px 2px 0;
+  font-size: 13px;
+}
+.inspection-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--inspection-lime);
+  font-weight: 550;
+  white-space: nowrap;
+  border-radius: 7px;
+}
+.inspection-pack .inspection-bar button {
+  min-width: 75px;
+  justify-content: flex-start;
+}
+.inspection-bar button:is(:hover, :active):not(:disabled) {
+  color: #fff;
+  background: #c5fc8812;
+}
+.inspection-time {
+  font: 12px var(--mono);
+  color: #c5d8d1;
+  white-space: nowrap;
+  padding-right: 4px;
+}
+.inspection-bar input[type='range'] {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color-scheme: dark;
+  accent-color: var(--inspection-lime);
+}
+.inspection-bar :is(button, input):focus-visible {
+  outline: 2px solid var(--inspection-lime);
+  outline-offset: -2px;
+}
+@container (width < 300px) {
+  .inspection-bar {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .inspection-pack .inspection-bar button {
+    min-width: 68px;
+  }
+}

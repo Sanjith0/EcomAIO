@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { PackingInspection } from './studio/Inspection.jsx'
 import {
   IconInfoCircle,
   IconCircleCheck,
@@ -438,7 +439,11 @@ export default function Shipping({ options }) {
                   ))}
                 </div>
               )}
-              <BoxView box={carton} />
+              {special && cartons.length === 1 && carton === boxes[2] ? (
+                <PackingInspection />
+              ) : (
+                <BoxView box={carton} />
+              )}
               <div className="spread box-descr">
                 <h3>{dimsText(carton.inside)}</h3>
                 <RefLink url={carton.url}>Uline {carton.id}</RefLink>

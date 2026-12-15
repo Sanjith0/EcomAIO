@@ -31,7 +31,18 @@ import {
 } from './core.jsx'
 import { presets } from './cargo.js'
 import LoadDiagram, { carrierColors } from './LoadDiagram.jsx'
-import { planFor, clock, drivers, stops, round, dimsText, boxFor, num, units } from './model.js'
+import {
+  planFor,
+  clock,
+  drivers,
+  stops,
+  round,
+  dimsText,
+  boxFor,
+  num,
+  units,
+  heldId,
+} from './model.js'
 
 const specsUrl =
   'https://www.hyundainews.com/assets/documents/original/50303-2023PalisadeProductSpecs20220630.pdf'
@@ -433,10 +444,14 @@ function Manifest({ trip, idx, selected, highlight }) {
 export default function Dispatch({ options }) {
   const { s, plan, open, go } = useShop()
   const [view, show] = useState(options.tab || 'load')
-  const [tripId, select] = useState(options.trip || 0)
-  const [focus, highlight] = useState(options.id || null)
+  // A replay is not an approval. Follow the featured order only once it
+  // actually has a place in this workspace's plan, until a trip is chosen.
+  const [tripId, select] = useState(options.fromStudio ? null : options.trip || 0)
+  const [focus, highlight] = useState(options.fromStudio ? heldId : options.id || null)
+  const [angle, setAngle] = useState(options.fromStudio ? 'Vehicle' : '3D')
   const { trips, unplaced } = plan
-  const idx = Math.max(0, Math.min(tripId, trips.length - 1)),
+  const requested = tripId ?? trips.findIndex((t) => t.packages.some((p) => p.id === heldId))
+  const idx = Math.max(0, Math.min(requested, trips.length - 1)),
     trip = trips[idx]
   const chooseTrip = (i) => {
     select(i)
@@ -515,7 +530,8 @@ export default function Dispatch({ options }) {
             </div>
             {s.rate == null && (
               <button className="held-link" onClick={() => open('review', 'rate')}>
-                1 order on hold <Next />
+                {options.fromStudio ? 'Review #' + heldId + ' · Still on hold' : '1 order on hold'}{' '}
+                <Next />
               </button>
             )}
           </div>
@@ -544,6 +560,8 @@ export default function Dispatch({ options }) {
                     key={idx + '-' + s.bay.name}
                     trip={trip}
                     bay={s.bay}
+                    angle={angle}
+                    setAngle={setAngle}
                     highlight={focus}
                     onHighlight={highlight}
                   />

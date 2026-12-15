@@ -22,5 +22,14 @@ Thumbs.db
 *.otf
 *.ttf
 *wordmark*.svg
+*lockup*.svg
+*.mp4
+*.m4a
+*.wav
+*.mov
+*.webm
+*.mp3
+*/edition/
+/film/
 /qa/
 /private/

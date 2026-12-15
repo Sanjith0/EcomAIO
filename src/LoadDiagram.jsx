@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import { presets } from './cargo.js'
+import { VehicleInspection } from './studio/Inspection.jsx'
 import './load-diagram.css'
 
 export const carrierColors = { UPS: '#CD8B32', USPS: '#567FA4', FedEx: '#BE654C' }
@@ -175,8 +177,10 @@ function Carton({ box, p, top, selected, dim, onToggle, onInspect }) {
   )
 }
 
-export default function LoadDiagram({ trip, bay, highlight, onHighlight }) {
-  const [top, setTop] = useState(false)
+export default function LoadDiagram({ trip, bay, highlight, onHighlight, angle, setAngle }) {
+  const standard = ['length', 'width', 'height'].every((k) => bay[k] === presets[0][k])
+  const top = angle === 'Top'
+  const vehicle = standard && angle === 'Vehicle'
   const [layer, setLayer] = useState('all')
   const [inspect, setInspect] = useState(null)
   const packages = trip?.packages ?? []
@@ -204,14 +208,17 @@ export default function LoadDiagram({ trip, bay, highlight, onHighlight }) {
     >
       <div className="ld-toolbar">
         <div className="ld-mode" role="group" aria-label="View angle">
-          {[false, true].map((t) => (
+          {(standard ? ['3D', 'Top', 'Vehicle'] : ['3D', 'Top']).map((mode) => (
             <button
               type="button"
-              key={String(t)}
-              aria-pressed={top === t}
-              onClick={() => setTop(t)}
+              key={mode}
+              aria-pressed={mode === (angle === 'Vehicle' && !standard ? '3D' : angle)}
+              onClick={() => {
+                setInspect(null)
+                setAngle(mode)
+              }}
             >
-              {t ? 'Top' : '3D'}
+              {mode}
             </button>
           ))}
         </div>
@@ -234,32 +241,42 @@ export default function LoadDiagram({ trip, bay, highlight, onHighlight }) {
           </select>
         )}
       </div>
-      <div className="ld-scene">
-        <span className="ld-front">Front →</span>
-        <span className="ld-hatch">← Hatch</span>
-        <svg
-          viewBox="0 0 460 300"
-          role="group"
-          aria-label="Select a carton to locate its order"
-          onClick={() => {
-            if (selected) clear()
-          }}
-        >
-          <Frame bay={bay} top={top} p={p} />
-          {sorted.map((b) => (
-            <Carton
-              key={b.id}
-              box={b}
-              p={p}
-              top={top}
-              selected={selected === b}
-              dim={!!selected && selected !== b}
-              onInspect={setInspect}
-              onToggle={() => (selected === b ? clear() : onHighlight(b.id))}
-            />
-          ))}
-        </svg>
-      </div>
+      {vehicle ? (
+        <VehicleInspection
+          trip={trip}
+          visible={visible}
+          selectedId={selected?.id}
+          onInspect={setInspect}
+          onSelect={(id) => (id === selected?.id || id == null ? clear() : onHighlight(id))}
+        />
+      ) : (
+        <div className="ld-scene">
+          <span className="ld-front">Front →</span>
+          <span className="ld-hatch">← Hatch</span>
+          <svg
+            viewBox="0 0 460 300"
+            role="group"
+            aria-label="Select a carton to locate its order"
+            onClick={() => {
+              if (selected) clear()
+            }}
+          >
+            <Frame bay={bay} top={top} p={p} />
+            {sorted.map((b) => (
+              <Carton
+                key={b.id}
+                box={b}
+                p={p}
+                top={top}
+                selected={selected === b}
+                dim={!!selected && selected !== b}
+                onInspect={setInspect}
+                onToggle={() => (selected === b ? clear() : onHighlight(b.id))}
+              />
+            ))}
+          </svg>
+        </div>
+      )}
       <div className="ld-legend">
         {trip.stops.map((carrier) => {
           const count = visible.filter((b) => b.carrier === carrier).length

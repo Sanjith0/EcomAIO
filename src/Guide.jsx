@@ -38,8 +38,13 @@ import {
 import { growthStats } from './Growth.jsx'
 
 export function Guide({ source = false }) {
-  const { go, open, s, plan, orders, po } = useShop()
+  const { go, open, playDemo, orders } = useShop()
   const demo = [
+    [
+      'Watch the 54-second demo',
+      'Follow one creator video through outreach, shipping and dispatch. Your workspace stays as you left it.',
+      () => playDemo(),
+    ],
     [
       'Review the high label quote',
       'Compare delivery dates, then switch to Phone preview to approve it.',
@@ -47,12 +52,12 @@ export function Guide({ source = false }) {
     ],
     [
       'Fit three items in one box',
-      'Compare one carton against split shipments and open the Uline draft.',
+      'Play the packing cutaway, compare split shipments and open the Uline draft.',
       () => go('shipping'),
     ],
     [
       'Locate a package in the Palisade',
-      'Choose a trip or change the folded seats to recalculate the load.',
+      'Choose Vehicle and select a carton to see its order. Change the seats to recalculate the load.',
       () => go('dispatch'),
     ],
     [
@@ -61,8 +66,8 @@ export function Guide({ source = false }) {
       () => go('dispatch', { tab: 'calendar' }),
     ],
     [
-      'Find the next affiliate',
-      'Compare winning videos and shortlist similar creators.',
+      'Review four outreach drafts',
+      'Compare creators, edit a pitch and approve it without sending.',
       () => go('growth', { tab: 'scout' }),
     ],
   ]
@@ -76,8 +81,8 @@ export function Guide({ source = false }) {
         </div>
       </div>
       <p>
-        Explore one simulated shipping day across Amazon, Walmart and TikTok Shop. Actions update
-        this preview only and reset on refresh.
+        Explore a sample store on Amazon, Walmart and TikTok Shop. Actions update this preview only
+        and reset on refresh.
       </p>
       {!source && (
         <div className="guide-list">

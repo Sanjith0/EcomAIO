@@ -1,5 +1,5 @@
-import React, { useEffect, useId, useState } from 'react'
-import { IconBookmark, IconCheck, IconCopy, IconChevronRight } from '@tabler/icons-react'
+import React, { useId, useState } from 'react'
+import { IconChevronRight } from '@tabler/icons-react'
 import { useShop, ListLine, Tag, Next, Once, imagePath } from './core.jsx'
 import {
   videoStats as videos,
@@ -9,6 +9,7 @@ import {
   money as amount,
 } from './model.js'
 import './growth.css'
+import CreatorDesk from './CreatorDesk.jsx'
 
 const today = daily.at(-1)
 export const growthStats = today.stats
@@ -335,195 +336,6 @@ function Ads() {
   )
 }
 
-const prospects = [
-  {
-    code: 'nora',
-    name: 'Nora Ellis',
-    handle: '@norapackslight',
-    audience: '42.8K',
-    product: 0,
-    match: 'Like Maya Brooks',
-    source: 'lookalike',
-    reason:
-      'Her trail lunch videos use Maya’s pack-and-reveal format. Viewers ask how she keeps food cold on day hikes.',
-    pitch:
-      'I loved seeing how you packed wraps for the ridge walk. Would you try our Trail Cooler on your next hike and show what’s still cold at lunch?',
-  },
-  {
-    code: 'ben',
-    name: 'Ben Cruz',
-    handle: '@bensbackroads',
-    audience: '68.3K',
-    product: 1,
-    match: 'Competitor · Pine & Pass',
-    source: 'competitor',
-    reason:
-      'Ben compared two Pine & Pass sleeping bags in his hatchback. His audience wants a less bulky option for short trips.',
-    pitch:
-      'Your hatchback sleeping bag test made the trunk space tradeoff easy to see. Would you be open to testing how our Camp Quilt packs for an overnight trip?',
-  },
-  {
-    code: 'ivy',
-    name: 'Ivy Foster',
-    handle: '@ivytrailkitchen',
-    audience: '25.6K',
-    product: 2,
-    match: 'Like Lina Chen',
-    source: 'lookalike',
-    reason:
-      'Ivy films one-pot meals at camp. Like Lina, she shows the full setup and cleanup in under a minute.',
-    pitch:
-      'The cleanup shot in your one-pot ramen video was my favorite part. Would you make your next backcountry recipe with our Camp Cook Set?',
-  },
-  {
-    code: 'omar',
-    name: 'Omar Silva',
-    handle: '@omarcampsout',
-    audience: '36.1K',
-    product: 3,
-    match: 'Competitor · Timber Vale',
-    source: 'competitor',
-    reason:
-      'Omar tested Timber Vale lights at dusk. Viewers asked for a side-by-side look at tent lighting after dark.',
-    pitch:
-      'Your dusk lighting test had people asking about reading in a tent. Would you include our Trail Lantern in an after-dark comparison?',
-  },
-]
-
-function Draft({ person, value, onChange, toast }) {
-  const inputId = useId()
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      toast('Draft copied. Nothing was sent.')
-    } catch {
-      document.getElementById(inputId)?.select()
-      toast('Select and copy the draft manually.')
-    }
-  }
-  return (
-    <div className="grow-draft">
-      <label htmlFor={inputId}>Outreach to {person.handle} · Unsent</label>
-      <textarea id={inputId} rows={4} value={value} onChange={(e) => onChange(e.target.value)} />
-      <div className="grow-header">
-        <span className="grow-small">Edits stay in this demo.</span>
-        <button className="btn primary" onClick={copy} disabled={!value.trim()}>
-          <IconCopy {...icon} /> Copy draft
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function Scout({ saved, onSave, toast }) {
-  const [source, setSource] = useState('all')
-  const [open, setOpen] = useState(null)
-  const { shortlist = [], drafts = {} } = saved
-  const shown = prospects.filter(
-    (p) =>
-      source === 'all' ||
-      (source === 'shortlist' ? shortlist.includes(p.code) : source === p.source),
-  )
-  function toggle(p) {
-    const remove = shortlist.includes(p.code)
-    const next = remove ? shortlist.filter((code) => code !== p.code) : [...shortlist, p.code]
-    onSave({ ...saved, shortlist: next })
-    toast(p.name + (remove ? ' removed from shortlist.' : ' added to shortlist.'))
-  }
-  return (
-    <section className="card grow-scout">
-      <header className="grow-header">
-        <div>
-          <h2>Creator matches</h2>
-          <p className="grow-secondary">
-            Fictional profiles based on affiliate formats and competitor mentions.
-          </p>
-        </div>
-        <select
-          value={source}
-          aria-label="Filter creator matches"
-          onChange={(e) => {
-            setSource(e.target.value)
-            setOpen(null)
-          }}
-        >
-          <option value="all">All matches ({prospects.length})</option>
-          <option value="lookalike">Lookalikes</option>
-          <option value="competitor">Competitor mentions</option>
-          <option value="shortlist">Shortlist ({shortlist.length})</option>
-        </select>
-      </header>
-      {shown.map((p) => {
-        const added = shortlist.includes(p.code)
-        const expanded = open === p.code
-        const text =
-          drafts[p.code] ??
-          'Hi ' +
-            p.name.split(' ')[0] +
-            ', I’m with Ridgeline Supply. ' +
-            p.pitch +
-            ' If you’re interested, could you share your rates and availability?'
-        return (
-          <article key={p.code} className="grow-match">
-            <div className="grow-person">
-              <h3>{p.name}</h3>
-              <p className="grow-secondary">{p.handle}</p>
-              <p className="grow-small">{p.audience} followers</p>
-            </div>
-            <div className="grow-reason">
-              <strong>{p.match}</strong>
-              <p className="grow-secondary">{p.reason}</p>
-            </div>
-            <div className="grow-product">
-              <img src={'./images/gear' + p.product + '.webp'} width="44" height="44" alt="" />
-              <span>{videos[p.product].product}</span>
-            </div>
-            <div className="grow-actions">
-              <button
-                className="btn"
-                aria-label={
-                  (added ? 'Remove ' : 'Add ') +
-                  p.name +
-                  (added ? ' from shortlist' : ' to shortlist')
-                }
-                onClick={() => toggle(p)}
-              >
-                {added ? <IconCheck {...icon} /> : <IconBookmark {...icon} />}{' '}
-                {added ? 'Remove' : 'Shortlist'}
-              </button>
-              <button
-                className="btn ghost"
-                aria-label={(expanded ? 'Close draft for ' : 'View draft for ') + p.name}
-                aria-expanded={expanded}
-                onClick={() => setOpen(expanded ? null : p.code)}
-              >
-                {expanded ? 'Close draft' : 'View draft'}
-              </button>
-            </div>
-            {expanded && (
-              <Draft
-                person={p}
-                value={text}
-                toast={toast}
-                onChange={(value) => onSave({ ...saved, drafts: { ...drafts, [p.code]: value } })}
-              />
-            )}
-          </article>
-        )
-      })}
-      {!shown.length && (
-        <div className="grow-empty">
-          <h3>Your shortlist is empty</h3>
-          <p className="grow-secondary">Shortlist a creator to compare them here.</p>
-          <button className="btn" onClick={() => setSource('all')}>
-            Browse matches
-          </button>
-        </div>
-      )}
-    </section>
-  )
-}
-
 const tabs = [
   ['affiliates', 'Affiliate videos'],
   ['ads', 'TikTok Ads'],
@@ -535,13 +347,10 @@ export default function Growth({
   saved = {},
   onSave,
   toast,
-  startTab = 'affiliates',
+  tab = 'affiliates',
+  setTab,
 }) {
-  const [tab, setTab] = useState(startTab)
   const prefix = useId()
-  useEffect(() => {
-    setTab(startTab)
-  }, [startTab])
   function navigate(e, position) {
     const next = {
       ArrowLeft: position - 1,
@@ -581,7 +390,7 @@ export default function Growth({
       >
         {tab === 'affiliates' && <Affiliates incentive={incentive} onReview={onReview} />}
         {tab === 'ads' && <Ads />}
-        {tab === 'scout' && <Scout saved={saved} onSave={onSave} toast={toast} />}
+        {tab === 'scout' && <CreatorDesk saved={saved} onSave={onSave} toast={toast} />}
       </div>
     </div>
   )

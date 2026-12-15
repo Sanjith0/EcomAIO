@@ -8,11 +8,14 @@ import {
   IconInfoCircle,
   IconTruckDelivery,
   IconChevronRight,
+  IconPlayerPlayFilled,
 } from '@tabler/icons-react'
 import { money, dateLabel, clock, stats, history, archives, num, round, sum } from './model.js'
 import { Action, PanelTitle, Option, I, Diff, useShop, imagePath, Pop, Next } from './core.jsx'
 import { OrderTable } from './Orders.jsx'
 import { ReviewList } from './Review.jsx'
+import { prospects } from './prospects.js'
+import { duration, clockText } from './studio/story.js'
 
 function Spark({ series, positive }) {
   const min = Math.min(...series),
@@ -38,7 +41,8 @@ function Spark({ series, positive }) {
   )
 }
 function Summary() {
-  const { s, orders, range } = useShop()
+  const { s, orders, range, playDemo, go } = useShop()
+  const drafts = prospects.filter((p) => !s.growth.approved?.includes(p.code)).length
   const ds = [stats(orders), ...history.slice(1)]
   const getPeriod = (from, count) => {
     const a = ds.slice(from, from + count)
@@ -54,33 +58,51 @@ function Summary() {
     before = getPeriod(range, range)
   const comparison = range === 1 ? 'vs yesterday' : 'vs prior ' + range + ' days'
   return (
-    <div className="card kpis">
-      {[
-        ['orders', 'Total orders', num, false],
-        ['sales', 'Gross sales', (v) => money(v, 0), false],
-        ['spend', 'Shipping spend', (v) => money(v), true],
-        ['avg', 'Avg. label cost', (v) => money(v), true],
-      ].map(([key, label, fmt, low]) => {
-        const good = period[key] > before[key] !== low
-        const series = ds
-          .slice(0, range === 1 ? 10 : range)
-          .map((d) => d[key])
-          .reverse()
-        return (
-          <div className="kpi" key={key}>
-            <div className="metric-name">{label}</div>
-            <div className="metric-figure">
-              <div className="kpi-value">{fmt(period[key])}</div>
-              <Spark series={series} positive={good} />
+    <section className="store-pulse" aria-label="Store performance">
+      <div className="kpis">
+        {[
+          ['sales', 'Gross sales', (v) => money(v, 0), false],
+          ['orders', 'Total orders', num, false],
+          ['spend', 'Shipping spend', (v) => money(v), true],
+          ['avg', 'Avg. label cost', (v) => money(v), true],
+        ].map(([key, label, fmt, low]) => {
+          const good = period[key] > before[key] !== low
+          const series = ds
+            .slice(0, range === 1 ? 10 : range)
+            .map((d) => d[key])
+            .reverse()
+          return (
+            <div className="kpi" key={key}>
+              <div className="metric-name">{label}</div>
+              <div className="metric-figure">
+                <div className="kpi-value">{fmt(period[key])}</div>
+                <Spark series={series} positive={good} />
+              </div>
+              <div className="kpi-sub">
+                <Diff current={period[key]} previous={before[key]} lowerGood={low} />
+                <span>{comparison}</span>
+              </div>
             </div>
-            <div className="kpi-sub">
-              <Diff current={period[key]} previous={before[key]} lowerGood={low} />
-              <span>{comparison}</span>
-            </div>
-          </div>
-        )
-      })}
-    </div>
+          )
+        })}
+      </div>
+      <div className="pulse-actions">
+        <button className="pulse-review" onClick={() => go('growth', { tab: 'scout' })}>
+          <span aria-hidden="true">
+            {prospects.map((p) => (
+              <img key={p.code} src={'./studio/' + p.code + '.webp'} alt="" />
+            ))}
+          </span>
+          {drafts
+            ? 'Review ' + drafts + ' creator ' + (drafts === 1 ? 'draft' : 'drafts')
+            : 'View approved drafts'}
+          <I as={IconArrowRight} size={18} />
+        </button>
+        <button className="pulse-demo" aria-label="Play store demo" onClick={() => playDemo()}>
+          <I as={IconPlayerPlayFilled} size={15} /> <span>Play demo</span> {clockText(duration)}
+        </button>
+      </div>
+    </section>
   )
 }
 
