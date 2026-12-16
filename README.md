@@ -15,7 +15,22 @@ No accounts are required to explore the samples. **Reset demo** resets only the 
 3. Inspect the carrier comparison and choose **Review box plan**. The difference between $33.17 and $22.95 is $10.22 per order, or $30,660 across 3,000 orders. Approve the simulated plan and the estimate drops from $170,625.05 to $139,965.05. Change the batch to reopen review.
 4. Review the separate supply draft and schedule. Inspect 7,971 parcels assigned to bulk pickup and 29 local parcels on two sample vehicle trips. Selecting a package links back to its order and packing decision.
 5. In **Dispatch planner → Compare pickup**, switch between **Carrier pickup** and **Self-delivery**. Replay the two trips from **Your shipping garage** or change the weekly comparison under **Edit costs**.
-6. In **TikTok growth**, inspect affiliate video evidence and paid attribution separately. Launch day uses a distinct historical sample, not extra launch orders. Run **Creator Scout** to stage four unsent pitches. Use **Audience test** to model a split and compare cost per first order from entered results, not projected returns.
+6. In **TikTok growth → GMV Max**, run Liveswarm to review affiliate videos and a proposed boost budget. The Dec 9–15 sample is historical, not extra Launch day orders.
+7. Choose **Find creators like Maya** to open **Creator Scout** and stage four unsent pitches. Use **Audience test** to model a separate split and compare cost per first order from entered results, not projected returns.
+
+## Review an affiliate ad budget
+
+Maya Brooks drove 48 Trail Cooler orders from 600 product clicks, an 8% conversion rate. Both sample stores rank four videos by orders per product click. The example checks at least 300 clicks, 6% conversion and 20% of viewers watching for six seconds. These are illustrative store rules, not platform requirements or a forecast of paid results.
+
+| Affiliate   | Evidence from the sample                 | Daily boost before | Draft |
+| ----------- | ---------------------------------------- | -----------------: | ----: |
+| Maya Brooks | 8.0% conversion, 54% watched six seconds |                $60 |  $120 |
+| Lina Chen   | 6.4% conversion, 48% watched six seconds |                $40 |   $80 |
+| Theo Martin | Only 9% watched six seconds              |                $60 |    $0 |
+| Jordan Lane | Only 3.8% of clicks led to orders        |                $40 |    $0 |
+| Total       | $100/day reallocated                     |               $200 |  $200 |
+
+Use **Keep in ads** to override a proposed exclusion. The remaining dollars go to eligible videos in proportion to their original budgets. **Mark as reviewed** records a local decision only. Nothing removes organic posts, edits campaigns, applies boosts or changes commissions. This planned allocation is separate from historical TikTok Ads spend and seller reports.
 
 ## Compare pickup with driving
 
@@ -126,6 +141,7 @@ Run `npm run check` for formatting, [Node regressions](test/) and the static bui
 - [Seller setup](src/store/Connections.jsx), [reports](src/store/parse.js) and [inbox client](src/store/inbox.js) feed the private order, fulfillment and growth views.
 - [Packing calculations](src/packing.js) feed [Box finder](src/packing/BoxFinder.jsx). The [shared comparison state](src/packing/desk.js) guards label review; [queue logic](src/packing/queue.js) prices pending orders.
 - [Cargo placement](src/cargo.js) supplies the [load diagram](src/LoadDiagram.jsx) and [dispatch schedule](src/Dispatch.jsx).
+- [GMV Max review](src/creator/GmvMax.jsx) uses the [sample video and budget rules](src/creator/gmv.js).
 - [Creator Scout](src/CreatorDesk.jsx) uses [sample profiles](src/prospects.js) and [outreach timing](src/creator/outreach.js).
 
 The [inline cursor layer](src/swarm/SwarmLayer.jsx) adapts the [Liveswarm plugin overlay](https://github.com/liveswarm/liveswarm/tree/1e6e1bdf64800cbe3ba5c4c025fc4241059f0f44/liveswarm/plugin/overlay), copyright (c) 2026 the Liveswarm authors, under the [MIT license](public/licenses/liveswarm.txt). See [bundled notices](public/licenses/) for other dependencies.

@@ -11,6 +11,8 @@ import {
 import './growth.css'
 import CreatorDesk from './CreatorDesk.jsx'
 import { AudienceTest } from './creator/AudienceTest.jsx'
+import { GmvMax } from './creator/GmvMax.jsx'
+import { gmvReview } from './creator/gmv.js'
 
 const today = daily.at(-1)
 export const growthStats = today.stats
@@ -83,8 +85,8 @@ function Comparison({ title, headings, rows, note, control, adDay }) {
 
 export function VideoReport({ id, adDay }) {
   const { s, open, mode } = useShop()
-  const video = videos[id]
   const ad = adDay != null ? daily.find((d) => d.day === adDay).rows[id] : null
+  const video = ad ? videos[id] : gmvReview().rows.find((row) => row.id === id)
   const receipts = ad ? ad.receipts : video.receipts
   const needs = []
   if (video.orders < 40) needs.push(40 - video.orders + ' more orders')
@@ -111,6 +113,11 @@ export function VideoReport({ id, adDay }) {
           <ListLine label={ad ? 'Campaign spend' : 'Views'}>
             {ad ? amount(ad.spend) : number(video.views)}
           </ListLine>
+          {!ad && (
+            <ListLine label="Watched at least 6 seconds">
+              {number(video.viewsAtSix)} ({Math.round(video.hold * 100)}%)
+            </ListLine>
+          )}
           <ListLine label={ad ? 'Ad clicks' : 'Product clicks'}>
             {number((ad || video).clicks)}
           </ListLine>
@@ -175,7 +182,7 @@ export function VideoReport({ id, adDay }) {
   )
 }
 
-function Affiliates({ incentive, onReview, scout }) {
+function Affiliates({ incentive, onReview, scout, gmv }) {
   const { open } = useShop()
   const [sort, setSort] = useState('gmv')
   const leader = videos.reduce((best, item) => (item.gmv > best.gmv ? item : best))
@@ -207,6 +214,9 @@ function Affiliates({ incentive, onReview, scout }) {
             <p className="grow-secondary">
               {leader.handle} · {leader.product}
             </p>
+            <button className="grow-gmv-link" onClick={gmv}>
+              Review in GMV Max <IconArrowRight {...icon} />
+            </button>
           </div>
           <Metrics
             items={[
@@ -353,6 +363,7 @@ function Ads({ audience }) {
 const tabs = [
   ['affiliates', 'Affiliate videos'],
   ['ads', 'TikTok Ads'],
+  ['gmv', 'GMV Max'],
   ['scout', 'Creator Scout'],
   ['audience', 'Audience test'],
 ]
@@ -414,9 +425,21 @@ export default function Growth({
           </p>
         )}
         {tab === 'affiliates' && (
-          <Affiliates incentive={incentive} onReview={onReview} scout={() => visit('scout')} />
+          <Affiliates
+            incentive={incentive}
+            onReview={onReview}
+            scout={() => visit('scout')}
+            gmv={() => visit('gmv')}
+          />
         )}
         {tab === 'ads' && <Ads audience={() => visit('audience')} />}
+        {tab === 'gmv' && (
+          <GmvMax
+            value={saved.gmv}
+            onChange={(gmv) => onSave({ ...saved, gmv })}
+            scout={() => visit('scout')}
+          />
+        )}
         {tab === 'scout' && (
           <CreatorDesk
             saved={saved}

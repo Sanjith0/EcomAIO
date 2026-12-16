@@ -9,6 +9,8 @@ Start with the default **Launch day** sample. Use the default Denver destination
 - Check the phone decision. Approval affects only the box plan, not a purchase, commission or shipping label. Check the supply draft, calendar proposal, pickup count, and the two Palisade loads. Undo or reset the sample.
 - In **Dispatch planner**, keep the local garage separate from the 7,971 bulk parcels and FBA. Compare **Self-delivery** and **Carrier pickup**. Expect 17 parcels via UPS then FedEx, 12 via USPS, both returning to **Your shipping garage**. Replay the car journey and verify the map labels on desktop and mobile.
 - Check the weekly example: UPS $42.50, USPS $26.50 × 7, FedEx $35.50, or $263.50 total. At $4 of fuel and $16 of driver time per dispatch day for seven days, self-delivery costs $140 and saves $123.50. Change the costs or count to reverse the recommendation, compare both plans, and reset. No booking, calendar update or postage change.
+- From **TikTok growth**, find **GMV Max**. Connect Maya's 48 Trail Cooler orders last week to **Top affiliates**. Inspect the four affiliate videos, their click conversion and how many viewers reached six seconds. Run, pause, replay, or skip Liveswarm's review. Check the reasons for excluding Theo's and Jordan's videos from paid promotion only.
+- Review the suggested daily boost budget. The $100/day released by two exclusions doubles Maya's $60 to $120 and Lina's $40 to $80. The $200 daily total, past ad spend, receipts and commission decisions do not change. Review, edit and reset the local draft. Check that scouts can still stage four pitches and that historical orders never become new Launch day orders.
 - Compare Broad and Buyer lookalike as a draft audience test. Change the budget and check its allocation. No ad, audience, message or incentive is sent.
 
 ## Your own store
@@ -65,6 +67,7 @@ Switch to **Daily orders** and reset that demo. The remaining checks refer to th
 ### Creator outreach
 
 - In **TikTok growth**, inspect the affiliate receipts behind 48 orders and $3,792 gross sales. Compare paid attribution: the same receipt can earn both credits without creating a second store sale.
+- Check **GMV Max** in Daily orders and Launch day at desktop and mobile widths. Verify keyboard navigation, reduced motion, draft isolation across samples, reasons and exact budget totals. Confirm no proposal posts an ad, removes an organic post, sends a pitch, or applies a real boost.
 - In **Creator Scout**, run Liveswarm. Four profiles receive unsent pitches. Pause, resume and check the match filters and shortlist.
 - Edit and approve a draft, then edit again. Approval clears. Replay Liveswarm and verify the edited text survives. Even approved drafts remain unsent.
 - Reset the demo. The original hold, spend, 28 local parcels and initial drafts return.

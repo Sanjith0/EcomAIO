@@ -20,12 +20,37 @@ import { growthStats } from './Growth.jsx'
 import { estimatePacking } from './packing.js'
 import { packingQuestion, shortSize } from './packing/present.js'
 import { weeklyComparison } from './garage/costs.js'
+import { gmvReview } from './creator/gmv.js'
 
 const pickupGuide = (go) => [
   'Compare pickup costs',
   'Compare local trips from your shipping garage with weekly carrier pickup fees.',
   () => go('dispatch', { tab: 'garage' }),
 ]
+
+const gmvGuide = (go) => [
+  'Review GMV Max videos',
+  'Compare four affiliates and see how Liveswarm would shift ad spend to the strongest videos.',
+  () => go('growth', { tab: 'gmv' }),
+]
+
+function gmvAnswer(saved, go) {
+  const { rows, budget, moved } = gmvReview(saved)
+  const boosts = rows
+    .filter((row) => row.action === 'boost')
+    .map((row) => row.name + ': ' + money(row.before) + ' to ' + money(row.after))
+  return [
+    'Maya drove 48 orders for this cooler last week. ' +
+      (moved
+        ? 'The draft shifts ' + money(moved) + ' a day in ad spend. ' + boosts.join('. ') + '.'
+        : 'The draft keeps all four videos at their original budgets.') +
+      ' The daily cap stays at ' +
+      money(budget) +
+      '. No ads or organic posts change.',
+    'Review GMV Max',
+    () => go('growth', { tab: 'gmv' }),
+  ]
+}
 
 function LaunchGuide() {
   const { go, open, playDemo, switchMode, batch } = useShop()
@@ -51,6 +76,7 @@ function LaunchGuide() {
       () => go('dispatch'),
     ],
     pickupGuide(go),
+    gmvGuide(go),
     [
       'Review a creator incentive',
       'See the campaign evidence for the change from 10% to 13%.',
@@ -141,6 +167,7 @@ export function Guide({ source = false }) {
       'Adjust packing speed or staffing to move the drop-off blocks.',
       () => go('dispatch', { tab: 'calendar' }),
     ],
+    gmvGuide(go),
     [
       'Review four outreach drafts',
       'Run Liveswarm in Creator Scout, compare creators and edit a pitch without sending it.',
@@ -436,6 +463,7 @@ export function Ask() {
           'What goes on the second trip?',
           'Is self-delivery cheaper than pickup?',
           'What is today’s shipping estimate?',
+          'Which GMV Max videos should I boost?',
           'How do I test a lookalike audience?',
         ]
       : [
@@ -445,11 +473,20 @@ export function Ask() {
           'What goes on the second trip?',
           'Is self-delivery cheaper than pickup?',
           'Which creator should I reward?',
+          'Which GMV Max videos should I boost?',
         ]
   const d = stats(orders),
     q = question.toLowerCase()
   const match = orders.find((o) => q.includes(o.id))
   const response = () => {
+    if (
+      mode !== 'store' &&
+      !match &&
+      /(gmv[ -]?max|top affiliates?|boost|watch time|retention|low conversion|wasting spend|exclude.*(ads?|video))/.test(
+        q,
+      )
+    )
+      return gmvAnswer(s.growth?.gmv, go)
     if (
       mode !== 'store' &&
       !match &&
