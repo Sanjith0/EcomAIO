@@ -17,6 +17,7 @@ import {
   Picture,
 } from './core.jsx'
 import { presets } from './cargo.js'
+import GarageComparison from './garage/GarageComparison.jsx'
 import LoadDiagram, { carrierColors } from './LoadDiagram.jsx'
 import { planFor, clock, stops, round, dimsText, cartonForOrder, units, heldId } from './model.js'
 
@@ -287,7 +288,7 @@ function Route({ trip, idx, selected, highlight }) {
           </div>
           <div>
             <div className="spread">
-              <h3>Leave warehouse</h3>
+              <h3>Your shipping garage</h3>
               <span>{clock(trip.depart)}</span>
             </div>
             <p>
@@ -312,7 +313,7 @@ function Route({ trip, idx, selected, highlight }) {
                 </div>
                 <div>
                   <div className="spread">
-                    <h3>{r.key === 'Depot' ? 'Return to warehouse' : info.name}</h3>
+                    <h3>{r.key === 'Depot' ? 'Return to your shipping garage' : info.name}</h3>
                     <span>{clock(r.arrival)}</span>
                   </div>
                   {r.key !== 'Depot' && (
@@ -434,23 +435,35 @@ export default function Dispatch({ options }) {
     highlight(null)
     show('load')
   }
+  const heading = (
+    <div className="dispatch-heading">
+      <Segs
+        label="Dispatch view"
+        className="dispatch-views"
+        items={[
+          ['load', 'Loads & routes'],
+          ['garage', 'Compare pickup'],
+          ['calendar', 'Team calendar'],
+        ]}
+        value={view}
+        onChange={show}
+      />
+      <button className="btn" onClick={() => open('vehicle')}>
+        <I as={IconSettings} />
+        Vehicle settings
+      </button>
+    </div>
+  )
+  if (view === 'garage')
+    return (
+      <>
+        {heading}
+        <GarageComparison trips={trips} unplaced={unplaced} />
+      </>
+    )
   return (
     <>
-      <div className="dispatch-heading">
-        <Segs
-          label="Dispatch view"
-          items={[
-            ['load', 'Loads & routes'],
-            ['calendar', 'Team calendar'],
-          ]}
-          value={view}
-          onChange={show}
-        />
-        <button className="btn" onClick={() => open('vehicle')}>
-          <I as={IconSettings} />
-          Vehicle settings
-        </button>
-      </div>
+      {heading}
       <section className="card vehicle-summary">
         <div className="vehicle-id">
           <img src={imagePath('dispatch.webp')} alt="" />

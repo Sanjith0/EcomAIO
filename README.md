@@ -13,8 +13,22 @@ No accounts are required to explore the samples. **Reset demo** resets only the 
 1. Check the 5,000 Amazon, 1,000 Walmart and 4,000 TikTok Shop orders. The shipping estimate covers 8,000 merchant orders. The other 2,000 are Fulfilled by Amazon (FBA).
 2. Choose **Compare boxes**. Liveswarm works through four shapes for two identical items, eliminating the higher prices one at a time. All four arrangements contain 3,600 in³ of product. Exterior dimensions, materials, fees and parcel counts differ.
 3. Inspect the carrier comparison and choose **Review box plan**. The difference between $33.17 and $22.95 is $10.22 per order, or $30,660 across 3,000 orders. Approve the simulated plan and the estimate drops from $170,625.05 to $139,965.05. Change the batch to reopen review.
-4. Review the separate supply draft and schedule. Inspect 7,971 planned carrier pickups and 29 local parcels on two sample vehicle trips. Selecting a package links back to its order and packing decision.
-5. In **TikTok growth**, inspect affiliate video evidence and paid attribution separately. Launch day uses a distinct historical sample, not extra launch orders. Run **Creator Scout** to stage four unsent pitches. Use **Audience test** to model a split and compare cost per first order from entered results, not projected returns.
+4. Review the separate supply draft and schedule. Inspect 7,971 parcels assigned to bulk pickup and 29 local parcels on two sample vehicle trips. Selecting a package links back to its order and packing decision.
+5. In **Dispatch planner → Compare pickup**, switch between **Carrier pickup** and **Self-delivery**. Replay the two trips from **Your shipping garage** or change the weekly comparison under **Edit costs**.
+6. In **TikTok growth**, inspect affiliate video evidence and paid attribution separately. Launch day uses a distinct historical sample, not extra launch orders. Run **Creator Scout** to stage four unsent pitches. Use **Audience test** to model a split and compare cost per first order from entered results, not projected returns.
+
+## Compare pickup with driving
+
+Both sample days use the local parcels in their own load plan. Self-delivery means taking parcels to carrier counters, not to shoppers. The Launch day example sends 17 parcels to UPS and FedEx, returns to the garage, then sends 12 to USPS and returns. The comparison excludes postage, FBA and the 7,971 bulk pickup parcels. Switching plans previews costs without booking a pickup, reassigning parcels or changing the calendar.
+
+| Weekly example | Calculation                                                   |    Cost |
+| -------------- | ------------------------------------------------------------- | ------: |
+| Carrier pickup | UPS $42.50/week + USPS $26.50 × 7 pickups + FedEx $35.50/week | $263.50 |
+| Self-delivery  | ($4 fuel + $16 driver time) × 7 dispatch days                 | $140.00 |
+
+Self-delivery saves **$123.50 per week** in this example. Driving inputs cover all trips and returns in a day. The comparison uses editable sample costs, not carrier quotes, available service days or a full vehicle operating budget. A lower fee can change which option wins. **Reset costs** restores the starting figures.
+
+The Richardson map uses a fictional garage and an [offline street and route dataset](geo/SOURCES.md). It shows the stop sequence for the selected sample, not live navigation. The mileage follows those route lines. The schedule uses separate illustrative drive times.
 
 ## Try order #10482
 

@@ -7,6 +7,8 @@ Start with the default **Launch day** sample. Use the default Denver destination
 - Open the sample **Launch day** view. Verify 10,000 orders across Amazon, Walmart and TikTok Shop, including 2,000 excluded FBA orders. Inspect the high-cost two-pack and choose **Compare boxes**.
 - Confirm the 15 × 12 × 10 in item, 3,600 in³ of product in four arrangements and gradual elimination of the more expensive options. The final stacked quote is $22.95 including the carton versus $33.17. Compare carrier rates, transit, and review the $10.22 difference across 3,000 matching orders. Changing the batch or inputs updates the proposal or clears it.
 - Check the phone decision. Approval affects only the box plan, not a purchase, commission or shipping label. Check the supply draft, calendar proposal, pickup count, and the two Palisade loads. Undo or reset the sample.
+- In **Dispatch planner**, keep the local garage separate from the 7,971 bulk parcels and FBA. Compare **Self-delivery** and **Carrier pickup**. Expect 17 parcels via UPS then FedEx, 12 via USPS, both returning to **Your shipping garage**. Replay the car journey and verify the map labels on desktop and mobile.
+- Check the weekly example: UPS $42.50, USPS $26.50 × 7, FedEx $35.50, or $263.50 total. At $4 of fuel and $16 of driver time per dispatch day for seven days, self-delivery costs $140 and saves $123.50. Change the costs or count to reverse the recommendation, compare both plans, and reset. No booking, calendar update or postage change.
 - Compare Broad and Buyer lookalike as a draft audience test. Change the budget and check its allocation. No ad, audience, message or incentive is sent.
 
 ## Your own store
@@ -57,6 +59,7 @@ Switch to **Daily orders** and reset that demo. The remaining checks refer to th
 
 - Choose **View load plan** after UPS approval. Expect 17 parcels on Trip 1 and 12 on Trip 2. Locate #10482 on Trip 2, match its carton to the UPS stop, then mark the order packed. It leaves the pending comparison queue but stays on the trip.
 - Select a manifest row and zoom into **Vehicle**. Check 3D and Top views with custom dimensions. Reduce payload to force an unplaceable package, then restore defaults. Change staffing or packing speed under **Team calendar** and check the schedule updates.
+- Compare the same two garage options with the current sample's own trips. Verify stop order, rate edits, tied costs and reset. The demo comparison must never overwrite a booked label or move a held order.
 - After a reset, try three items under **Stock boxes**. The 32 × 16 × 16 in carton totals $52.32. Use **Add to Uline draft**, adjust a whole bundle and review the draft. Editing an approved draft reopens it. No purchase occurs.
 
 ### Creator outreach

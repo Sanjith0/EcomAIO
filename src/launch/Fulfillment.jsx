@@ -15,6 +15,7 @@ import {
 } from '../core.jsx'
 import { clock, dimsText, heldId, money, num, priceEach, supplies, units } from '../model.js'
 import { presets } from '../cargo.js'
+import GarageComparison from '../garage/GarageComparison.jsx'
 import { VehicleInspection } from '../studio/Inspection.jsx'
 import { PackModel } from '../studio/PackModel.jsx'
 import { editRestock, manifest, restockItems, shippingPlan } from './launch.js'
@@ -287,6 +288,7 @@ function Schedule({ batch }) {
 
 export function Dispatch({ batch }) {
   const { options } = useShop()
+  const [view, showView] = useState(options.tab || 'load')
   const { trips, unplaced } = useMemo(() => manifest({ pairs: batch.pairs }), [batch.pairs])
   const firstId = options.orderId ?? heldId
   const [tripIndex, setTrip] = useState(() =>
@@ -308,7 +310,7 @@ export function Dispatch({ batch }) {
   const box = trip.packages.find((p) => p.id === (hover || selected)) || trip.packages[0]
   const plan = shippingPlan(box.order, batch, true)
   const bay = presets[0]
-  return (
+  const loads = (
     <div className="ld-fulfillment">
       <Schedule batch={batch} />
       <div className="ld-route">
@@ -409,5 +411,20 @@ export function Dispatch({ batch }) {
       </section>
       {detail && <OrderDetail order={detail} batch={batch} fromTrip onClose={() => show(null)} />}
     </div>
+  )
+  return (
+    <>
+      <Segs
+        label="Dispatch view"
+        className="dispatch-views"
+        items={[
+          ['load', 'Schedule & loads'],
+          ['garage', 'Compare pickup'],
+        ]}
+        value={view}
+        onChange={showView}
+      />
+      {view === 'garage' ? <GarageComparison trips={trips} unplaced={unplaced} /> : loads}
+    </>
   )
 }

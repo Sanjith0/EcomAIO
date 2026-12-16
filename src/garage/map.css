@@ -1,0 +1,64 @@
+.garage-map {
+  container: route / inline-size;
+  /* Keep both returns and the garage in view on short laptop screens. */
+  max-width: max(500px, calc((100svh - 275px) * 680 / 500));
+  margin: 0 auto;
+  min-width: 0;
+}
+.garage-map-art {
+  display: block;
+  aspect-ratio: 680 / 500;
+  height: auto;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.garage-map-header,
+.garage-map-header .text-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.garage-map-header {
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+.garage-map-header h3 span {
+  color: var(--muted);
+  font-weight: 420;
+  white-space: nowrap;
+}
+.garage-map-header .text-action {
+  margin: 0;
+  padding-inline: var(--space-1);
+  min-height: 44px;
+  white-space: nowrap;
+}
+.garage-map figcaption {
+  color: var(--muted);
+  font-size: var(--type-micro);
+  line-height: 1.5;
+  margin-top: var(--space-2);
+}
+.garage-map figcaption a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@container route (max-width: 480px) {
+  .garage-map-label {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(1.15);
+  }
+}
+@container route (max-width: 380px) {
+  .garage-map-header h3,
+  .garage-map-header .text-action {
+    font-size: var(--type-detail);
+    gap: var(--space-1);
+  }
+}
+@container route (max-width: 305px) {
+  .garage-map-header h3 span {
+    display: block;
+  }
+}

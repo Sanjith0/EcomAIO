@@ -19,6 +19,13 @@ import { manifest, long, stacked, difference } from './launch/launch.js'
 import { growthStats } from './Growth.jsx'
 import { estimatePacking } from './packing.js'
 import { packingQuestion, shortSize } from './packing/present.js'
+import { weeklyComparison } from './garage/costs.js'
+
+const pickupGuide = (go) => [
+  'Compare pickup costs',
+  'Compare local trips from your shipping garage with weekly carrier pickup fees.',
+  () => go('dispatch', { tab: 'garage' }),
+]
 
 function LaunchGuide() {
   const { go, open, playDemo, switchMode, batch } = useShop()
@@ -43,6 +50,7 @@ function LaunchGuide() {
       'Inspect the proposed schedule and locate a parcel in the Palisade.',
       () => go('dispatch'),
     ],
+    pickupGuide(go),
     [
       'Review a creator incentive',
       'See the campaign evidence for the change from 10% to 13%.',
@@ -127,6 +135,7 @@ export function Guide({ source = false }) {
       'Choose Vehicle and select a carton to see its order. Change the seats to recalculate the load.',
       () => go('dispatch'),
     ],
+    pickupGuide(go),
     [
       'See the team’s calendar',
       'Adjust packing speed or staffing to move the drop-off blocks.',
@@ -218,8 +227,8 @@ export function Reset() {
     <>
       <div className="modal-body">
         <p>
-          Restore the sample orders, approvals, vehicle, calendar and creator shortlist to their
-          starting state. No live accounts will be affected.
+          Restore the sample orders, approvals, vehicle, pickup costs, calendar and creator
+          shortlist to their starting state. No live accounts will be affected.
         </p>
       </div>
       <div className="modal-actions btn-row">
@@ -392,6 +401,29 @@ function launchAnswer(q, batch, go, open, s) {
   ]
 }
 
+function pickupAnswer({ trips, unplaced }, costs, go) {
+  if (unplaced.length || !trips.length)
+    return [
+      'Check the vehicle settings first. The comparison needs a load plan for every local parcel.',
+      'Review loads',
+      () => go('dispatch'),
+    ]
+  const action = ['Compare pickup', () => go('dispatch', { tab: 'garage' })]
+  const totals = weeklyComparison(costs)
+  if (!totals) return ['Complete the costs and weekly counts to compare plans.', ...action]
+  const count = trips.reduce((n, trip) => n + trip.packages.length, 0)
+  const result = totals.savings
+    ? (totals.savings > 0 ? 'Self-delivery' : 'Carrier pickup') +
+      ' saves ' +
+      money(Math.abs(totals.savings)) +
+      ' per week.'
+    : 'Both options cost the same.'
+  return [
+    `For the ${units(count, 'local parcel')}, driving from your shipping garage to the carriers costs ${money(totals.drive)} per week in fuel and driver time. Pickup costs ${money(totals.pickup)} per week. ${result} These sample costs exclude postage, FBA and bulk pickups.`,
+    ...action,
+  ]
+}
+
 export function Ask() {
   const { orders, s, plan, po, go, open, mode, batch } = useShop()
   const [input, setInput] = useState('')
@@ -402,6 +434,7 @@ export function Ask() {
           'Why are two-packs expensive?',
           'How much can I save on boxes?',
           'What goes on the second trip?',
+          'Is self-delivery cheaper than pickup?',
           'What is today’s shipping estimate?',
           'How do I test a lookalike audience?',
         ]
@@ -410,12 +443,21 @@ export function Ask() {
           'What stock box fits three items?',
           'How much did I spend on shipping?',
           'What goes on the second trip?',
+          'Is self-delivery cheaper than pickup?',
           'Which creator should I reward?',
         ]
   const d = stats(orders),
     q = question.toLowerCase()
   const match = orders.find((o) => q.includes(o.id))
   const response = () => {
+    if (
+      mode !== 'store' &&
+      !match &&
+      (/(garage|self[- ]?deliver)/.test(q) ||
+        (/(pick[- ]?up|drop[- ]?off|driv)/.test(q) &&
+          /(compar|cheap|cost|sav|fee|week|price|rate|less|expensive)/.test(q)))
+    )
+      return pickupAnswer(mode === 'launch' ? manifest(batch) : plan, s.garage?.costs, go)
     if (mode === 'launch') return launchAnswer(q, batch, go, open, s)
     if (
       /(high (shipping|postage|label|cost)|outlier|on hold|10482|expensive|exception|unusual|costly|flagged)/.test(

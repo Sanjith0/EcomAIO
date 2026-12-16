@@ -794,7 +794,8 @@ export function planFor(orders, s) {
         start,
         end: cursor,
         name: drivers[0],
-        label: key === 'Depot' ? 'Return to warehouse' : 'Drive to ' + key + ' & drop off',
+        label:
+          key === 'Depot' ? 'Return to your shipping garage' : 'Drive to ' + key + ' & drop off',
         desc:
           drive +
           ' min drive' +
