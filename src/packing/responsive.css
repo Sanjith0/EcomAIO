@@ -554,18 +554,23 @@
   .pf-cheap {
     font-size: 11px;
   }
-  .pf-carriers .pf-cheap {
-    left: 44%;
+  .pf-compare .pf-compare-row {
+    grid-template-columns: 37px minmax(0, 1fr);
+    min-height: 60px;
+    gap: 8px;
   }
-  .pf-carriers .pf-svc {
-    width: 35px;
+  .pf-compare-price strong {
+    font-size: 14px;
   }
-  .pf-carriers .pf-svc img {
-    height: 26px;
-    width: 26px;
+  .pf-compare-price .pf-final {
+    font-size: 16px;
+    min-width: 4.4em;
   }
-  .pf-carriers .pf-arr-info strong {
-    max-width: 14ch;
+  .pf-compare-note {
+    font-size: 12px;
+  }
+  .pf-lowest {
+    margin-right: 0;
   }
 }
 @container cost (max-width: 550px) {
@@ -574,8 +579,7 @@
   }
 }
 @container cost (max-width:500px) {
-  .pf-rank-row,
-  .pf-carriers .pf-rank-row {
+  .pf-rank-row {
     --pr: 8px;
     --take: 43%;
     padding-left: 4px;
@@ -594,13 +598,6 @@
   .pf-design {
     gap: 4px;
   }
-  .pf-carriers .pf-svc {
-    width: 28px;
-  }
-  .pf-carriers .pf-svc img {
-    width: 23px;
-    height: 23px;
-  }
   .pf-arr-info small {
     font-size: 11px;
   }
@@ -611,8 +608,7 @@
   .pf-rank-row.pf-headers {
     font-size: 11.5px;
   }
-  .pf-cheap,
-  .pf-carriers .pf-cheap {
+  .pf-cheap {
     display: none;
   }
   .pf-win .pf-dot-select {
@@ -629,8 +625,16 @@
   .pf-scanning .pf-win .pf-dot-select {
     display: none;
   }
-  .pf-carriers .pf-arr-info strong {
-    max-width: 15ch;
+  .pf-label-quote {
+    display: none;
+  }
+  .pf-lowest {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    padding: 0;
   }
   .pf-cost-line {
     left: 49%;
@@ -640,8 +644,7 @@
   .pf-post-col .brand-img {
     display: none;
   }
-  .pf-rank-row,
-  .pf-carriers .pf-rank-row {
+  .pf-rank-row {
     --pr: 7px;
     --take: 41%;
     grid-template-columns: 41% 20.5% 17% 21.5%;
@@ -681,11 +684,30 @@
   .pf-arr-info .pf-long-size {
     font-size: 11.5px;
   }
-  .pf-carriers .pf-arr-info strong {
-    font-size: 12px;
+  .pf-compare .pf-compare-row {
+    gap: 5px;
+    grid-template-columns: 29px minmax(0, 1fr);
+    padding: 7px 9px 7px 5px;
+    min-height: 54px;
   }
-  .pf-carriers .pf-arr-info small {
-    font-size: 10.5px;
+  .pf-compare-icon img {
+    width: 24px;
+    height: 24px;
+  }
+  .pf-compare-price strong {
+    font-size: 13px;
+  }
+  .pf-compare-price,
+  .pf-compare-note {
+    gap: 5px;
+  }
+  .pf-compare-price .pf-final {
+    min-width: 4em;
+    font-size: 14px;
+  }
+  .pf-days {
+    white-space: nowrap;
+    font-size: 12px;
   }
   .pf-arr-info .pf-dim-note {
     font-size: 11px;
@@ -696,8 +718,7 @@
   }
 }
 @container cost (max-width:330px) {
-  .pf-rank-row,
-  .pf-carriers .pf-rank-row {
+  .pf-rank-row {
     --pr: 6px;
     padding-left: 6px;
   }
@@ -718,12 +739,22 @@
   .pf-rank {
     font-size: 11.5px;
   }
-  .pf-carriers .pf-svc {
-    width: 22px;
+  .pf-compare .pf-mini {
+    display: block;
   }
-  .pf-carriers .pf-svc img {
-    width: 19px;
-    height: 19px;
+}
+@container cost (max-width: 304px) {
+  .pf-compare .pf-compare-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 8px;
+  }
+  .pf-compare-icon {
+    display: none;
+  }
+}
+@container desk (max-width: 1050px) {
+  .pf-service .pf-scan-delta {
+    display: none;
   }
 }
 @media (pointer: coarse) {
@@ -773,6 +804,21 @@
   .pf-running .pf-heading {
     width: auto;
     gap: 6px;
+  }
+  .pf-running .pf-sample-count {
+    font-size: 14px;
+  }
+  .pf-running .pf-heading:has(.pf-sample-count) .pf-stage {
+    display: none;
+  }
+  .pf-running .pf-preview figcaption .pf-volume {
+    display: block;
+  }
+  .pf-running .pf-art-split > div > span {
+    display: none;
+  }
+  .pf-running .pf-figure-frame {
+    min-height: clamp(106px, 18svh, 184px);
   }
   .pf-running .pf-open-orders {
     min-height: 35px;
@@ -838,6 +884,36 @@
   }
   .pf-running .pf-status .pf-link {
     min-height: 33px;
+  }
+}
+@container desk (max-width: 900px) {
+  .pf-pair strong {
+    font-size: 13px;
+  }
+  .pf-pair {
+    font-size: 12px;
+  }
+}
+@container desk (max-width: 458px) {
+  .pf-running .pf-tabs button > span {
+    display: none;
+  }
+  .pf-remaining {
+    font-size: 12px;
+  }
+  .pf-pair {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .pf-pair > div:last-child {
+    width: 100%;
+    display: flex;
+    gap: 6px;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .pf-pair strong {
+    font-size: 12px;
   }
 }
 @container desk (max-width:345px) {

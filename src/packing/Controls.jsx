@@ -127,7 +127,7 @@ export function Inputs({ settings, update, order, open }) {
         <Picture item={product} size={40} />
         <div>
           <b>{products[product].name}</b>
-          <span>{dims(item)} in each</span>
+          <span>Each item is {dims(item)} in</span>
         </div>
       </div>
       <div className="pf-quant">

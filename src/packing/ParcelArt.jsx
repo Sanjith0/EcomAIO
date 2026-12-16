@@ -9,8 +9,8 @@ import {
   IconArrowsMaximize,
 } from '@tabler/icons-react'
 import { PackModel } from '../studio/PackModel.jsx'
-import { billingEnvelope, ratedDimensions, sizeBand } from '../model.js'
-import { dims, parcelText, shapeText } from './present.js'
+import { billingEnvelope, item, ratedDimensions, sizeBand, units, vol } from '../model.js'
+import { dims, whole } from './present.js'
 import { clamp, out, ramp } from '../studio/story.js'
 
 // Miniatures project a real arrangement, rather than repeating a generic
@@ -201,6 +201,7 @@ export function PackPreview({
   const drag = useRef(null)
   const cartons = plan.cartons
   const num = cartons.length
+  const qty = cartons.reduce((sum, carton) => sum + carton.units, 0)
   const index = Math.min(part, num - 1)
   const box = cartons[index]
   const selected = num === 2 ? cartons : [box]
@@ -316,8 +317,10 @@ export function PackPreview({
           {title} {num !== 2 || same ? <span>in</span> : null}
         </div>
         <p>
-          Inside dimensions <b>·</b> {num === 1 ? shapeText(plan) : parcelText(num)} <b>·</b>{' '}
-          {plan.fill}% filled
+          Inside dimensions <b>·</b> {plan.fill}% filled
+        </p>
+        <p className="pf-volume">
+          {units(qty, 'item')} <b>·</b> {whole(vol(item) * qty)} in³ of product per order
         </p>
         {stepped && (
           <p className="pf-envelope">

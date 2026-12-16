@@ -33,3 +33,15 @@ Thumbs.db
 /film/
 /qa/
 /private/
+__pycache__/
+*.py[cod]
+*.sock
+*.csv
+*.tsv
+*.xlsx
+*.ics
+*.pem
+*.key
+*.snapshot.json
+*.private.json
+/.merchant/

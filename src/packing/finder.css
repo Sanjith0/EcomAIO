@@ -225,6 +225,9 @@
 .pf-pitem {
   gap: 12px;
 }
+.pf-pitem span {
+  text-wrap: balance;
+}
 .pf-pitem > div,
 .pf-config > span {
   display: flex;
@@ -718,16 +721,6 @@
   width: 48px;
   height: 39px;
 }
-.pf-svc {
-  display: flex;
-  justify-content: center;
-  flex: none;
-  width: 43px;
-}
-.pf-svc img {
-  width: 29px;
-  height: 29px;
-}
 .pf-arr-info {
   display: flex;
   flex-direction: column;
@@ -835,8 +828,139 @@
   font-weight: 560;
   font-size: 11.5px;
 }
-.pf-carriers .pf-rank-row {
-  --take: 45%;
+/* Keep the line through the quote only, with dimensions, fees and
+   delivery tradeoffs still legible underneath. */
+.pf-compare {
+  margin-top: 8px;
+}
+.pf-compare .pf-compare-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  position: relative;
+  text-align: left;
+  min-height: 66px;
+  padding: 8px 14px 8px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.pf-compare-icon {
+  display: grid;
+  place-items: center;
+}
+.pf-compare-price,
+.pf-compare-note,
+.pf-lowest {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pf-compare-price {
+  position: relative;
+}
+.pf-compare-price strong {
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  font-weight: 545;
+  margin-right: auto;
+}
+.pf-compare-price .pf-final {
+  font-size: 18px;
+  font-weight: 580;
+  letter-spacing: -0.02em;
+  min-width: 5.4em;
+  text-align: right;
+}
+.pf-compare-note {
+  margin-top: 3px;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 425;
+  color: var(--muted);
+}
+.pf-compare-note > :last-child:not(:only-child) {
+  flex-shrink: 0;
+  text-align: right;
+}
+.pf-compare-note .pf-fee-copy {
+  color: var(--warning);
+}
+.pf-win .pf-compare-note {
+  color: var(--positive);
+}
+.pf-lowest {
+  font-size: 12px;
+  gap: 4px;
+  color: var(--positive);
+  font-weight: 565;
+  background: #dbf1e6;
+  padding: 4px 7px;
+  border-radius: 5px;
+  margin-right: 12px;
+}
+.pf-remaining {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pf-strike {
+  position: absolute;
+  width: calc(100% + 8px);
+  height: 12px;
+  left: -4px;
+  top: calc(50% - 6px);
+  pointer-events: none;
+  color: #b44f2b;
+  opacity: 0.88;
+}
+.pf-compare-row[data-state='out'] .pf-compare-price {
+  color: var(--muted);
+}
+.pf-compare-row[data-state='out'] .pf-compare-icon {
+  opacity: 0.6;
+}
+.pf-compare-row[data-state='out'] .pf-strike {
+  opacity: 0.7;
+}
+.pf-scanning .pf-compare-row[aria-pressed='true'][data-state='out'],
+.pf-scanning .pf-compare-row[aria-pressed='true']:has(.pf-days) {
+  background: transparent;
+  box-shadow: none;
+}
+.pf-pair {
+  width: 100%;
+  display: flex;
+  gap: clamp(9px, 1.2cqi, 18px);
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pf-pair > div:nth-of-type(2),
+.pf-pair strong,
+.pf-batch b {
+  color: var(--positive);
+}
+.pf-pair b {
+  display: block;
+  font-size: var(--pf-total);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+.pf-pair > div:last-child {
+  margin-left: auto;
+  text-align: right;
+}
+.pf-pair strong {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 3px;
+}
+.pf-sample-count {
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 565;
 }
 .pf-service {
   margin-top: 8px;

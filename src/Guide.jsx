@@ -13,13 +13,94 @@ import {
   clock,
   sourceLabel,
   units,
+  num,
 } from './model.js'
+import { manifest, long, stacked, difference } from './launch/launch.js'
 import { growthStats } from './Growth.jsx'
 import { estimatePacking } from './packing.js'
 import { packingQuestion, shortSize } from './packing/present.js'
 
+function LaunchGuide() {
+  const { go, open, playDemo, switchMode, batch } = useShop()
+  const steps = [
+    [
+      'Compare four box shapes',
+      'Watch Liveswarm price two identical items in each arrangement, then compare the qualifying services.',
+      playDemo,
+    ],
+    [
+      'Review the box plan',
+      'Preview the decision on a phone. Approving the batch does not buy labels.',
+      () => go('approvals', { review: 'batch' }),
+    ],
+    [
+      'Check the restock draft',
+      'Adjust paper and tape quantities before reviewing the purchase separately.',
+      () => go('supplies'),
+    ],
+    [
+      'See the dispatch plan',
+      'Inspect the proposed schedule and locate a parcel in the Palisade.',
+      () => go('dispatch'),
+    ],
+    [
+      'Review a creator incentive',
+      'See the campaign evidence for the change from 10% to 13%.',
+      () => open('review', 'incentive'),
+    ],
+    [
+      'Build an outreach shortlist',
+      'Run Liveswarm to prepare editable, unsent pitches.',
+      () => go('growth', { tab: 'scout' }),
+    ],
+    [
+      'Plan an audience test',
+      'Change the split between Broad and Buyer lookalike. No campaign is created.',
+      () => go('growth', { tab: 'audience' }),
+    ],
+  ]
+  return (
+    <div className="modal-body stack">
+      <div className="brand-profile">
+        <img src={imagePath('store.webp')} width="48" height="48" alt="" />
+        <div>
+          <h3>Launch day</h3>
+          <p>Ridgeline Supply · {units(batch.total, 'sample order')}</p>
+        </div>
+      </div>
+      <p>
+        Follow a high-volume shipping decision. Orders, quotes, routes, creators and campaign
+        results are fictional. Actions stay in this sample until refresh.
+      </p>
+      <div className="guide-list">
+        {steps.map(([name, detail, onClick], i) => (
+          <button key={name} className="guide-row" onClick={onClick}>
+            <span>{i + 1}</span>
+            <div>
+              <strong>{name}</strong>
+              <p>{detail}</p>
+            </div>
+            <Next />
+          </button>
+        ))}
+      </div>
+      <p className="muted">
+        For a real shipping decision, verify protection, exterior dimensions, packed weight, origin,
+        destination, delivery promise, eligible services, prices, usable cargo space and remaining
+        payload.
+      </p>
+      <button className="btn" onClick={() => switchMode('day')}>
+        Try the 84-order day <Next />
+      </button>
+      <button className="btn primary" onClick={() => switchMode('store', 'connections')}>
+        Set up my store <Next />
+      </button>
+    </div>
+  )
+}
 export function Guide({ source = false }) {
-  const { go, open, playDemo, orders } = useShop()
+  const { go, open, playDemo, orders, mode } = useShop()
+  if (mode === 'launch') return <LaunchGuide />
   const demo = [
     [
       'Compare boxes and rates with Liveswarm',
@@ -93,7 +174,7 @@ export function Guide({ source = false }) {
               <strong>{names[k]}</strong>
               <p>
                 {k === 'Amazon'
-                  ? 'FBA and seller orders via Amazon Buy Shipping'
+                  ? 'Amazon FBA, plus Buy Shipping for merchant orders'
                   : k === 'TikTok'
                     ? 'TikTok Shipping, affiliate videos and TikTok Ads'
                     : 'Sample merchant orders via Pirate Ship or FedEx direct'}
@@ -105,7 +186,7 @@ export function Guide({ source = false }) {
       </div>
       <p className="muted">
         Orders, customers, locations of origin, quotes, schedules, ad results and creators are
-        fictional. All products use your 15 × 12 × 10 in example and an editable 3 lb sample unit
+        fictional. All products use a 15 × 12 × 10 in example and an editable 3 lb sample unit
         weight. No seller, supplier, phone or calendar account is connected.
       </p>
       <Once title="Reference details">
@@ -153,21 +234,189 @@ export function Reset() {
   )
 }
 
+function launchAnswer(q, batch, go, open, s) {
+  if (/(restock|paper|suppl|tape)/.test(q) || (q.includes('uline') && !/(box|carton|fit)/.test(q)))
+    return [
+      'The ' +
+        (batch.poApproved ? 'approved ' : '') +
+        'supply draft is ' +
+        money(batch.po.total) +
+        ' with estimated freight and tax. No order has been placed.',
+      'Review supplies',
+      () => go('supplies'),
+    ]
+  if (
+    /(trip|drive|dispatch|load|palisade|pickup|schedule|calendar|route|staff|employee|vehicle)/.test(
+      q,
+    )
+  ) {
+    const { trips } = manifest(batch)
+    return [
+      num(batch.pickups) +
+        ' orders are assigned to carrier pickup. For the ' +
+        batch.local +
+        ' local parcels, ' +
+        trips
+          .map(
+            (trip, index) =>
+              'trip ' +
+              (index + 1) +
+              ' takes ' +
+              units(trip.packages.length, 'package') +
+              ' to ' +
+              trip.stops.join(' and '),
+          )
+          .join('; ') +
+        '. Check fit and payload before loading.',
+      'Inspect vehicle',
+      () => go('dispatch'),
+    ]
+  }
+  if (/(lookalike|audience|broad|split)/.test(q))
+    return [
+      'Compare two audiences with the same creative. You decide the spend split, check permissions, then enter actual results for a cost-per-first-order comparison.',
+      'Open draft test',
+      () => go('growth', { tab: 'audience' }),
+    ]
+  if (/(scout|find.*(affiliate|creator)|prospect|discover|outreach|new creator)/.test(q))
+    return [
+      'Creator Scout compares potential partners with past winners and competitor collaborations. ' +
+        units(s.growth.shortlist?.length || 0, 'creator') +
+        ' shortlisted. Pitches stay in drafts.',
+      'See prospects',
+      () => go('growth', { tab: 'scout' }),
+    ]
+  if (/(\bads?\b|roas|adverti|campaign)/.test(q))
+    return [
+      'The Dec 15 sample reports ' +
+        money(growthStats.adSpend) +
+        ' in ad spend and ' +
+        money(growthStats.attributedSales) +
+        ' in attributed sales, or ' +
+        growthStats.roas.toFixed(2) +
+        '× ROAS. This historical period is separate from the launch.',
+      'Inspect campaigns',
+      () => go('growth', { tab: 'ads' }),
+    ]
+  if (/(creator|affiliate|video|incentive|maya|reward)/.test(q))
+    return [
+      'In the Dec 9–15 sample, Maya drove 48 orders from 600 clicks. A move from 10% to 13% commission would cost an extra $113.76 if sales repeat.' +
+        (s.incentive ? ' The proposal was ' + s.incentive + '.' : ''),
+      'Review incentive',
+      () => open('review', 'incentive'),
+    ]
+  if (/(approve|review|decision|phone)/.test(q))
+    return [
+      units(batch.pending, 'decision') +
+        ' still pending. The batch, supply draft and creator incentive are separate decisions. None changes a live account.',
+      'View approvals',
+      () => go('approvals'),
+    ]
+  if (
+    /(box|carton|fit|pack|items?|qty|units?)/.test(q) &&
+    !/(shape|10482|two-pack|two pack)/.test(q) &&
+    /\b(\d+|one|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/.test(q)
+  ) {
+    const settings = packingQuestion(q)
+    if (!settings)
+      return ['Choose a whole quantity from 1 to 12.', 'Open Box finder', () => go('finder')]
+    const best = estimatePacking(settings).best
+    if (!best)
+      return [
+        'No eligible quote for that setting. Try fewer items or a different box style.',
+        'Open Box finder',
+        () => go('finder', { settings }),
+      ]
+    return [
+      'For ' +
+        units(settings.qty, 'item') +
+        ', the lowest sample quote to Denver is ' +
+        money(best.total) +
+        ' including boxes. The inside dimensions are ' +
+        shortSize(best) +
+        ' in. This comparison does not change the launch batch.',
+      'Check fit',
+      () => go('finder', { settings }),
+    ]
+  }
+  if (
+    /(two|pair|shape|box|carton|stack|compar|expensive|savings?|outlier|exception|10482|cheapest|on hold|save)/.test(
+      q,
+    )
+  ) {
+    return [
+      'Changing from end to end (' +
+        money(long.total) +
+        ') to stacked (' +
+        money(stacked.total) +
+        ') saves ' +
+        money(difference) +
+        ' per two-pack. At ' +
+        units(batch.pairs, 'matching order') +
+        ' that is ' +
+        money(batch.savings) +
+        '. Both use UPS Ground in this sample.',
+      'Compare boxes',
+      () => go('finder', { run: true }),
+    ]
+  }
+  if (/(orders|sales|fba|walmart|amazon|tiktok|merchant)/.test(q)) {
+    const channel = Object.keys(names).find((name) => q.includes(name.toLowerCase()))
+    return [
+      (channel ? names[channel] + ': ' + units(batch.counts[channel], 'order') + '. ' : '') +
+        'Across all channels, ' +
+        units(batch.total, 'order') +
+        ' account for ' +
+        money(batch.gross) +
+        ' in sales. ' +
+        num(batch.fba) +
+        ' FBA orders are excluded from merchant shipping.',
+      'View orders',
+      () => go('orders', { channel }),
+    ]
+  }
+  if (/(ship|spend|cost|postage|label)/.test(q))
+    return [
+      money(batch.spend) +
+        ' in estimated postage and boxes for ' +
+        units(batch.merchant, 'merchant order') +
+        '. This is a forecast, not a label bill. ' +
+        (batch.approved
+          ? 'It includes the approved plan.'
+          : 'The proposed plan would reduce it to ' + money(batch.revised) + '.'),
+      'View forecast',
+      () => go('overview'),
+    ]
+  return [
+    'Ask about the sample launch’s shipping forecast, box plan, approvals, dispatch, affiliate results or audience test.',
+  ]
+}
+
 export function Ask() {
-  const { orders, s, plan, po, go, open } = useShop()
+  const { orders, s, plan, po, go, open, mode, batch } = useShop()
   const [input, setInput] = useState('')
   const [question, ask] = useState('')
-  const examples = [
-    'Why is order #10482 on hold?',
-    'What stock box fits three items?',
-    'How much did I spend on shipping?',
-    'What goes on the second trip?',
-    'Which creator should I reward?',
-  ]
+  const examples =
+    mode === 'launch'
+      ? [
+          'Why are two-packs expensive?',
+          'How much can I save on boxes?',
+          'What goes on the second trip?',
+          'What is today’s shipping estimate?',
+          'How do I test a lookalike audience?',
+        ]
+      : [
+          'Why is order #10482 on hold?',
+          'What stock box fits three items?',
+          'How much did I spend on shipping?',
+          'What goes on the second trip?',
+          'Which creator should I reward?',
+        ]
   const d = stats(orders),
     q = question.toLowerCase()
   const match = orders.find((o) => q.includes(o.id))
   const response = () => {
+    if (mode === 'launch') return launchAnswer(q, batch, go, open, s)
     if (
       /(high (shipping|postage|label|cost)|outlier|on hold|10482|expensive|exception|unusual|costly|flagged)/.test(
         q,

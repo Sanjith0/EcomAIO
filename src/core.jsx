@@ -128,7 +128,7 @@ export function Segs({ items, value, onChange, label, className = '' }) {
   return (
     <div className={'segs ' + className} role="group" aria-label={label}>
       {items.map(([id, name]) => (
-        <button key={id} aria-pressed={value === id} onClick={() => onChange(id)}>
+        <button type="button" key={id} aria-pressed={value === id} onClick={() => onChange(id)}>
           {name}
         </button>
       ))}

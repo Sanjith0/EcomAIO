@@ -20,6 +20,12 @@ import {
   IconInfoCircle,
   IconShoppingBag,
   IconChartLine,
+  IconBuildingStore,
+  IconStack2,
+  IconCalendarStats,
+  IconArrowRight,
+  IconAdjustments,
+  IconCheck,
 } from '@tabler/icons-react'
 import './base.css'
 import './dashboard.css'
@@ -45,8 +51,19 @@ import Growth, { VideoReport } from './Growth.jsx'
 import Approvals, { reviews, Decision } from './Review.jsx'
 import { Guide, Reset, Ask } from './Guide.jsx'
 import { Logo } from './studio/Media.jsx'
+import Launch from './launch/Launch.jsx'
+import { initialLaunch, launchSummary } from './launch/launch.js'
+import { emptyStore } from './store/helpers.js'
+import { setupSelection } from './store/sources.js'
+import { ledger } from './store/ledger.js'
+import Connections from './store/Connections.jsx'
+import Fulfillment from './store/Fulfillment.jsx'
+import Sales from './store/Sales.jsx'
+import Marketing from './store/Marketing.jsx'
 import './adaptive.css'
 import './studio/workspace.css'
+import './store/shell.css'
+import './store/store.css'
 
 const nav = [
   ['overview', 'Overview', IconLayoutDashboard, 'Store overview'],
@@ -58,8 +75,81 @@ const nav = [
   ['growth', 'TikTok growth', IconChartLine, 'TikTok growth'],
 ]
 
+const modes = {
+  launch: [
+    'Launch day',
+    IconStack2,
+    '10,000 sample orders. Compare boxes, review a batch and plan two local trips.',
+  ],
+  day: [
+    'Daily orders',
+    IconCalendarStats,
+    '84 sample orders. Inspect one shipping exception, approve a rate and follow the parcel.',
+  ],
+  store: [
+    'My store',
+    IconBuildingStore,
+    'Start with your own orders and reports. No sample approvals or accounts carry over.',
+  ],
+}
+
+function StoreSwitcher() {
+  const { mode, switchMode, shop, open, close } = useShop()
+  return (
+    <div className="modal-body ws-switcher">
+      <div className="ws-choices">
+        {Object.entries(modes).map(([key, [label, icon, detail]]) => (
+          <button
+            key={key}
+            aria-pressed={key === mode}
+            onClick={() => (key === mode ? close() : switchMode(key))}
+          >
+            <I as={icon} size={23} />
+            <span>
+              <b>{key === 'store' && shop.name ? shop.name : label}</b>
+              <small>{detail}</small>
+            </span>
+            <I as={key === mode ? IconCheck : IconArrowRight} />
+          </button>
+        ))}
+      </div>
+      {mode !== 'store' && (
+        <button className="text-action" onClick={() => open('guide')}>
+          Explore the current sample <I as={IconArrowRight} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+function SampleMenu() {
+  const { mode, switchMode } = useShop()
+  return (
+    <Pop
+      label="Sample view"
+      className="ws-sample-pop"
+      ariaLabel={'Sample view, ' + modes[mode][0]}
+      trigger={
+        <>
+          <I as={modes[mode][1]} size={17} />
+          <span>{modes[mode][0]}</span>
+          <I as={IconChevronDown} size={15} />
+        </>
+      }
+    >
+      {Object.entries(modes).map(([key, [name]]) => (
+        <Option key={key} active={key === mode} onClick={() => mode !== key && switchMode(key)}>
+          {name}
+        </Option>
+      ))}
+    </Pop>
+  )
+}
+
 function Sidebar({ collapsed, collapse, mobile }) {
-  const { current, go, orders, open, pending, options } = useShop()
+  const { current, go, open, options, mode, counts, reviewCount, shop, switchMode } = useShop()
+  const own = mode === 'store'
+  const storeName = own ? shop.name || 'My store' : 'Ridgeline Supply'
   const selChannel = current === 'orders' ? options.channel : null
   const scout = current === 'growth' && options.tab === 'scout'
   return (
@@ -93,16 +183,20 @@ function Sidebar({ collapsed, collapse, mobile }) {
       </div>
       <button
         className="store-choice"
-        aria-label="Ridgeline Supply store details"
-        title="Demo store details"
+        aria-label={'Switch workspace, ' + storeName}
+        title="Switch workspace"
         onClick={() => open('store')}
       >
-        <img src={imagePath('store.webp')} alt="" width={32} height={32} />
+        {own ? (
+          <I as={IconBuildingStore} size={26} />
+        ) : (
+          <img src={imagePath('store.webp')} alt="" width={32} height={32} />
+        )}
         {!collapsed && (
           <>
             <span>
-              <b>Ridgeline Supply</b>
-              <small>Demo store</small>
+              <b>{storeName}</b>
+              <small>{own ? 'Private store' : modes[mode][0]}</small>
             </span>
             <I as={IconChevronDown} size={16} />
           </>
@@ -124,8 +218,8 @@ function Sidebar({ collapsed, collapse, mobile }) {
               >
                 <I as={icon} size={20} />
                 {!collapsed && <span>{label}</span>}
-                {key === 'approvals' && pending.length > 0 && (
-                  <span className="side-count">{pending.length}</span>
+                {key === 'approvals' && reviewCount > 0 && (
+                  <span className="side-count">{reviewCount.toLocaleString('en-US')}</span>
                 )}
               </button>
             </React.Fragment>
@@ -156,9 +250,7 @@ function Sidebar({ collapsed, collapse, mobile }) {
               {!collapsed && (
                 <>
                   <span>{names[ch]}</span>
-                  <span className="side-total">
-                    {orders.filter((o) => o.channel === ch).length}
-                  </span>
+                  <span className="side-total">{counts[ch].toLocaleString('en-US')}</span>
                 </>
               )}
             </button>
@@ -167,34 +259,60 @@ function Sidebar({ collapsed, collapse, mobile }) {
       </div>
       <div className="side-foot">
         <button
-          className="side-link"
-          title="Demo guide"
-          aria-label="Demo guide"
-          onClick={() => open('guide')}
+          className="side-link ws-setup-link"
+          aria-current={own && current === 'connections' ? 'page' : undefined}
+          aria-label={own ? 'Connections' : 'Set up my store'}
+          title={own ? 'Connections' : 'Set up my store'}
+          onClick={() => switchMode('store', 'connections')}
         >
-          <I as={IconHelpCircle} size={20} />
-          {!collapsed && <span>Demo guide</span>}
+          <I as={IconAdjustments} size={20} />
+          {!collapsed && <span>{own ? 'Connections' : 'Set up my store'}</span>}
         </button>
-        <button
-          className="side-link"
-          title="Reset demo"
-          aria-label="Reset demo"
-          onClick={() => open('reset')}
-        >
-          <I as={IconRotate} size={20} />
-          {!collapsed && <span>Reset demo</span>}
-        </button>
+        {own ? (
+          <button
+            className="side-link"
+            title="Back to demo"
+            aria-label="Back to demo"
+            onClick={() => switchMode('launch')}
+          >
+            <I as={IconStack2} size={20} />
+            {!collapsed && <span>Back to demo</span>}
+          </button>
+        ) : (
+          <>
+            <button
+              className="side-link"
+              title="Demo guide"
+              aria-label="Demo guide"
+              onClick={() => open('guide')}
+            >
+              <I as={IconHelpCircle} size={20} />
+              {!collapsed && <span>Demo guide</span>}
+            </button>
+            <button
+              className="side-link"
+              title="Reset demo"
+              aria-label="Reset demo"
+              onClick={() => open('reset')}
+            >
+              <I as={IconRotate} size={20} />
+              {!collapsed && <span>Reset demo</span>}
+            </button>
+          </>
+        )}
       </div>
     </div>
   )
 }
 
 function Header({ menu }) {
-  const { current, open, range, setRange, options } = useShop()
+  const { current, open, range, setRange, options, mode, go } = useShop()
   const title =
-    current === 'growth' && options.tab === 'scout'
-      ? 'Creator Scout'
-      : nav.find((x) => x[0] === current)[3]
+    current === 'connections'
+      ? 'Connections'
+      : current === 'growth' && options.tab === 'scout'
+        ? 'Creator Scout'
+        : nav.find((x) => x[0] === current)[3]
   const titles = { 1: 'Today, Dec 15', 7: 'Last 7 days', 30: 'Last 30 days' }
   return (
     <header className="page-header">
@@ -203,16 +321,23 @@ function Header({ menu }) {
           <I as={IconMenu2} size={22} />
         </button>
         <h1>{title}</h1>
-        <button
-          className="demo-tag"
-          onClick={() => open('guide')}
-          aria-label="Demo data and walkthrough"
-        >
-          <span className="mini-brand">Perplexity · </span>Sample data
-        </button>
+        {mode === 'store' ? (
+          <button className="demo-tag" onClick={() => open('store')}>
+            My store
+          </button>
+        ) : (
+          <button
+            className="demo-tag"
+            onClick={() => open('guide')}
+            aria-label="Demo data and walkthrough"
+          >
+            <span className="mini-brand">Perplexity · </span>Sample data
+          </button>
+        )}
       </div>
       <div className="header-actions">
-        {current === 'overview' && (
+        {mode !== 'store' && <SampleMenu />}
+        {mode === 'day' && current === 'overview' && (
           <Pop
             label="Summary period"
             ariaLabel={'Summary period, ' + titles[range]}
@@ -233,22 +358,40 @@ function Header({ menu }) {
             ))}
           </Pop>
         )}
-        {current === 'approvals' && (
+        {mode === 'day' && current === 'approvals' && (
           <button className="btn ghost help-btn" onClick={() => open('guide')}>
             <I as={IconInfoCircle} size={17} /> Demo guide
           </button>
         )}
-        <button className="btn ask-btn" onClick={() => open('ask')} aria-label="Ask Perplexity">
-          <I as={IconMessageCircle} size={19} />
-          <span>Ask Perplexity</span>
-        </button>
+        {mode === 'store' ? (
+          <button
+            className="btn ask-btn"
+            aria-label={current === 'connections' ? 'Switch workspace' : 'Connections'}
+            onClick={() => (current === 'connections' ? open('store') : go('connections'))}
+          >
+            <I as={current === 'connections' ? IconBuildingStore : IconAdjustments} size={19} />
+            <span>{current === 'connections' ? 'Switch workspace' : 'Connections'}</span>
+          </button>
+        ) : (
+          <button className="btn ask-btn" onClick={() => open('ask')} aria-label="Ask Perplexity">
+            <I as={IconMessageCircle} size={19} />
+            <span>Ask Perplexity</span>
+          </button>
+        )}
       </div>
     </header>
   )
 }
 
 function Page() {
-  const { current, options, open, s, change, toast, growthTab } = useShop()
+  const { current, options, open, s, change, toast, growthTab, mode } = useShop()
+  if (mode === 'launch' && current !== 'growth') return <Launch />
+  if (mode === 'store') {
+    if (['finder', 'supplies', 'dispatch'].includes(current)) return <Fulfillment />
+    if (current === 'connections') return <Connections />
+    if (current === 'growth') return <Marketing />
+    return <Sales />
+  }
   switch (current) {
     case 'orders':
       return <Orders options={options} />
@@ -288,7 +431,7 @@ function Overlay({ data }) {
     review: [requests[id]?.heading, <Decision id={id} initialRate={extra} />],
     phone: [requests[id]?.heading, <Decision id={id} initialRate={extra} startPhone />],
     guide: ['Demo guide', <Guide />],
-    store: ['Store details', <Guide source />],
+    store: ['Switch workspace', <StoreSwitcher />],
     ask: ['Ask Perplexity', <Ask />],
     reset: ['Reset demo?', <Reset />],
     vehicle: ['Vehicle settings', <VehicleSettings />],
@@ -308,13 +451,34 @@ function Overlay({ data }) {
 }
 
 export function CommerceApp({ motion, children }) {
-  const [store, set] = useState(initState)
-  const [desk, setDesk] = useState(makeDesk)
-  const [navState, setPage] = useState({ current: 'overview', options: {}, epoch: 0 })
+  const [selected, select] = useState(
+    import.meta.env.VITE_START_MODE === 'store' ? 'store' : 'launch',
+  )
+  const mode = motion ? 'day' : selected
+  const [samples, setSamples] = useState(() => ({ day: initState(), launch: initState() }))
+  const [launch, setLaunch] = useState(initialLaunch)
+  const [shop, setShop] = useState(() => ({
+    ...emptyStore(),
+    selected: selected === 'store' ? setupSelection(import.meta.env.VITE_SETUP_SOURCES) : [],
+  }))
+  const editShop = (patch) => setShop((old) => ({ ...old, ...patch }))
+  const [desks, setDesks] = useState(() => ({
+    day: makeDesk(),
+    launch: makeDesk({ settings: {} }),
+  }))
+  const desk = desks[mode]
+  function setDesk(value) {
+    setDesks((old) => ({ ...old, [mode]: typeof value === 'function' ? value(old[mode]) : value }))
+  }
+  const [navState, setPage] = useState({
+    current: selected === 'store' ? 'connections' : 'overview',
+    options: {},
+    epoch: 0,
+  })
   // A capture can project a read-only example onto the very same components.
   // It never writes to the interactive store. No alternate UI or video route.
   const page = motion?.page ?? navState
-  const s = motion?.store ?? store
+  const s = motion?.store ?? samples[mode] ?? samples.day
   const [range, setRange] = useState(1)
   const [dialog, show] = useState(null)
   const [collapsed, collapse] = useState(false)
@@ -329,6 +493,21 @@ export function CommerceApp({ motion, children }) {
   const requests = reviews(s, po)
   const allRequests = Object.values(requests).filter((r) => r.key !== 'po' || po.lines.length)
   const pending = allRequests.filter((r) => !r.status)
+  const batch = useMemo(() => launchSummary(launch, s.incentive), [launch, s.incentive])
+  const storeData = useMemo(
+    () => ledger(shop.feeds, shop.reviewed, shop.ceiling),
+    [shop.feeds, shop.reviewed, shop.ceiling],
+  )
+  const counts =
+    mode === 'launch'
+      ? batch.counts
+      : mode === 'store'
+        ? storeData.counts
+        : Object.fromEntries(
+            channels.map((ch) => [ch, orders.filter((o) => o.channel === ch).length]),
+          )
+  const reviewCount =
+    mode === 'launch' ? batch.pending : mode === 'store' ? storeData.pending : pending.length
   useEffect(() => {
     if (mobile) {
       mobileRef.current?.showModal()
@@ -362,16 +541,25 @@ export function CommerceApp({ motion, children }) {
     if (msg) toast(msg)
   }
   function change(fields, msg) {
-    set((old) => ({ ...old, ...fields }))
+    setSamples((old) => ({ ...old, [mode]: { ...old[mode], ...fields } }))
     if (msg) toast(msg)
   }
   function go(current, options = {}) {
     show(null)
     menu(false)
     pop('')
-    if (current === 'finder' && (options.settings || options.order)) setDesk(makeDesk(options))
+    if (
+      current === 'finder' &&
+      mode !== 'store' &&
+      (options.settings || options.order || (mode === 'launch' && options.run))
+    )
+      setDesk(makeDesk(mode === 'launch' ? { settings: options.settings ?? {} } : options))
     setPage((p) => ({ current, options, epoch: p.epoch + 1 }))
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }
+  function switchMode(next, target) {
+    select(next)
+    go(target || (next === 'store' && !shop.selected.length ? 'connections' : 'overview'))
   }
   function playDemo() {
     go('finder', { run: true })
@@ -386,8 +574,10 @@ export function CommerceApp({ motion, children }) {
     }))
   }
   function reset() {
-    set(initState())
-    setDesk(makeDesk())
+    if (mode === 'store') return
+    setSamples((old) => ({ ...old, [mode]: initState() }))
+    if (mode === 'launch') setLaunch(initialLaunch())
+    setDesk(mode === 'launch' ? makeDesk({ settings: {} }) : makeDesk())
     go('overview')
     collapse(false)
     setRange(1)
@@ -397,6 +587,17 @@ export function CommerceApp({ motion, children }) {
     <Context.Provider
       value={{
         ...page,
+        mode,
+        switchMode,
+        launch,
+        setLaunch,
+        batch,
+        counts,
+        reviewCount,
+        shop,
+        setShop,
+        editShop,
+        storeData,
         range,
         setRange,
         orders,
@@ -421,7 +622,7 @@ export function CommerceApp({ motion, children }) {
         reset,
       }}
     >
-      <div className={'app' + (collapsed ? ' collapsed' : '')}>
+      <div className={'app mode-' + mode + (collapsed ? ' collapsed' : '')}>
         <a className="skip" href="#main">
           Skip to content
         </a>

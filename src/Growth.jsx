@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react'
-import { IconChevronRight } from '@tabler/icons-react'
+import { IconArrowRight, IconChevronRight, IconUsers } from '@tabler/icons-react'
 import { useShop, ListLine, Tag, Next, Once, imagePath } from './core.jsx'
 import {
   videoStats as videos,
@@ -10,6 +10,7 @@ import {
 } from './model.js'
 import './growth.css'
 import CreatorDesk from './CreatorDesk.jsx'
+import { AudienceTest } from './creator/AudienceTest.jsx'
 
 const today = daily.at(-1)
 export const growthStats = today.stats
@@ -81,7 +82,7 @@ function Comparison({ title, headings, rows, note, control, adDay }) {
 }
 
 export function VideoReport({ id, adDay }) {
-  const { s, open } = useShop()
+  const { s, open, mode } = useShop()
   const video = videos[id]
   const ad = adDay != null ? daily.find((d) => d.day === adDay).rows[id] : null
   const receipts = ad ? ad.receipts : video.receipts
@@ -95,6 +96,7 @@ export function VideoReport({ id, adDay }) {
           <img width="86" height="143" alt="" src={imagePath('camp' + id + '.webp')} />
           <div>
             <span className="muted detail">
+              {mode === 'launch' && 'Historical sample · '}
               {ad ? 'TikTok Ads · Dec ' + adDay : 'TikTok Shop · Dec 9–15'}
             </span>
             <h3 className="lead">{ad ? campaigns[id] : video.title}</h3>
@@ -173,7 +175,8 @@ export function VideoReport({ id, adDay }) {
   )
 }
 
-function Affiliates({ incentive, onReview }) {
+function Affiliates({ incentive, onReview, scout }) {
+  const { open } = useShop()
   const [sort, setSort] = useState('gmv')
   const leader = videos.reduce((best, item) => (item.gmv > best.gmv ? item : best))
   const approved = incentive === 'approved'
@@ -186,12 +189,18 @@ function Affiliates({ incentive, onReview }) {
     <>
       <section className="card grow-feature">
         <div className="grow-lead">
-          <img
-            src="./images/camp0.webp"
-            width="104"
-            height="184"
-            alt="Maya with the Trail Cooler"
-          />
+          <button
+            className="grow-picture"
+            onClick={() => open('video', leader.id)}
+            aria-label="Inspect Maya’s video and attributed orders"
+          >
+            <img
+              src="./images/camp0.webp"
+              width="104"
+              height="184"
+              alt="Maya with the Trail Cooler"
+            />
+          </button>
           <div className="grow-profile">
             <span className="grow-small">Top affiliate by GMV · Dec 9–15</span>
             <h2>{leader.name}</h2>
@@ -201,31 +210,33 @@ function Affiliates({ incentive, onReview }) {
           </div>
           <Metrics
             items={[
-              ['Video GMV', money(leader.gmv)],
               ['Orders', leader.orders],
+              ['Video GMV', money(leader.gmv)],
               ['Conversion', percent(leader.conversion)],
             ]}
           />
+          <button className="btn grow-scout-link" onClick={scout}>
+            <IconUsers {...icon} />
+            Find creators like Maya <IconArrowRight {...icon} />
+          </button>
         </div>
         <div className="grow-decision">
           <h2>{decision}</h2>
-          <p>
-            {approved ? (
+          <p className="grow-rate">
+            <span>10%</span>
+            {incentive !== 'declined' && (
               <>
-                Maya’s demo rate goes from <strong>10% to 13%</strong> for 7 days.
-              </>
-            ) : incentive === 'declined' ? (
-              <>
-                Maya stays at <strong>10%</strong>. You declined the 7-day increase to 13%.
-              </>
-            ) : (
-              <>
-                Raise Maya’s commission from <strong>10% to 13%</strong> for 7 days.
+                <span className="sr-only">to </span>
+                <IconArrowRight size={24} stroke={1.6} aria-hidden="true" />
+                <strong>13%</strong>
               </>
             )}
+            <span>{incentive === 'declined' ? 'Rate unchanged' : 'for 7 days'}</span>
           </p>
           <p className="grow-secondary">
-            Her video beat both 7-day targets: 40 orders and 6% conversion.
+            {incentive === 'declined'
+              ? 'You declined the proposed increase to 13% for 7 days.'
+              : 'Maya beat both 7-day targets: 40 orders and 6% conversion.'}
           </p>
           <button className={incentive ? 'btn' : 'btn primary'} onClick={() => onReview()}>
             {incentive ? 'Change decision' : 'Review incentive'}
@@ -268,7 +279,8 @@ function Affiliates({ incentive, onReview }) {
   )
 }
 
-function Ads() {
+function Ads({ audience }) {
+  const { mode } = useShop()
   const [selected, setSelected] = useState(today)
   const { day, stats, rows } = selected
   const peak = Math.max(...daily.map((item) => item.stats.adSpend))
@@ -277,7 +289,9 @@ function Ads() {
       <section className="card grow-ads">
         <header className="grow-header">
           <h2>Daily ad spend</h2>
-          <span className="grow-secondary">Dec 9–15 · Select a day</span>
+          <button className="btn" onClick={audience}>
+            Test two audiences <IconArrowRight {...icon} />
+          </button>
         </header>
         <div className="grow-days" role="group" aria-label="Choose a day to view campaign results">
           {daily.map((item) => (
@@ -301,7 +315,7 @@ function Ads() {
         </div>
         <div className="grow-results" aria-live="polite" aria-atomic="true">
           <h3>
-            {selected === today ? 'Today · ' : ''}Dec {day}
+            {selected === today && mode !== 'launch' ? 'Today · ' : ''}Dec {day}
           </h3>
           <Metrics
             items={[
@@ -340,6 +354,7 @@ const tabs = [
   ['affiliates', 'Affiliate videos'],
   ['ads', 'TikTok Ads'],
   ['scout', 'Creator Scout'],
+  ['audience', 'Audience test'],
 ]
 export default function Growth({
   incentive,
@@ -351,6 +366,11 @@ export default function Growth({
   setTab,
 }) {
   const prefix = useId()
+  const { mode } = useShop()
+  function visit(key) {
+    setTab(key)
+    document.getElementById(prefix + key)?.focus()
+  }
   function navigate(e, position) {
     const next = {
       ArrowLeft: position - 1,
@@ -361,8 +381,7 @@ export default function Growth({
     if (next === undefined) return
     e.preventDefault()
     const [key] = tabs[(next + tabs.length) % tabs.length]
-    setTab(key)
-    document.getElementById(prefix + key)?.focus()
+    visit(key)
   }
   return (
     <div className="grow-root">
@@ -388,9 +407,32 @@ export default function Growth({
         role="tabpanel"
         aria-labelledby={prefix + tab}
       >
-        {tab === 'affiliates' && <Affiliates incentive={incentive} onReview={onReview} />}
-        {tab === 'ads' && <Ads />}
-        {tab === 'scout' && <CreatorDesk saved={saved} onSave={onSave} toast={toast} />}
+        {mode === 'launch' && tab !== 'audience' && (
+          <p className="grow-historical">
+            Historical marketing sample · Dec 9–15, 2026. These receipts are separate from Launch
+            day orders.
+          </p>
+        )}
+        {tab === 'affiliates' && (
+          <Affiliates incentive={incentive} onReview={onReview} scout={() => visit('scout')} />
+        )}
+        {tab === 'ads' && <Ads audience={() => visit('audience')} />}
+        {tab === 'scout' && (
+          <CreatorDesk
+            saved={saved}
+            onSave={onSave}
+            toast={toast}
+            audience={() => visit('audience')}
+          />
+        )}
+        {tab === 'audience' && (
+          <AudienceTest
+            isSample
+            defaults={{ budget: '500', creative: videos[0].title }}
+            value={saved.audience}
+            onChange={(audience) => onSave({ ...saved, audience })}
+          />
+        )}
       </div>
     </div>
   )

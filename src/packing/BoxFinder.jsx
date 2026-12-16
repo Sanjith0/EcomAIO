@@ -36,6 +36,7 @@ import { FeeMeter } from './LengthFee.jsx'
 import { PackPreview } from './ParcelArt.jsx'
 import { PriceDetail } from './PriceDetail.jsx'
 import {
+  batchQuote,
   finishAt,
   inspectors,
   isReserved,
@@ -45,13 +46,13 @@ import {
   ratesAt,
   revealAt,
   scanTimes,
+  strokeProgress,
 } from './desk.js'
 import {
   compareSizes,
   comparisonText,
   label,
   orderBy,
-  parcelText,
   shapeText,
   transit,
   whole,
@@ -112,7 +113,89 @@ function RunButton({ clock, disabled, start }) {
   )
 }
 
-function Handoff({ order, settings, plan, service, open, reset, clock, count, singles }) {
+function RunStatus({ clock, count, plan, service, ready }) {
+  const { t } = clock
+  const text =
+    t < 1.9
+      ? 'Checking the item and destination'
+      : t < revealAt
+        ? 'Comparing ' +
+          whole(count) +
+          (count === 1 ? ' layout' : ' layouts') +
+          ' with the same product volume'
+        : t < pricedAt
+          ? 'Comparing cost and transit across ' +
+            whole(count * (plan?.rates.length ?? 0)) +
+            ' sample rates'
+          : !service
+            ? 'No service meets the delivery limit'
+            : ready
+              ? 'Ready for review. No label purchased.'
+              : 'Comparison complete. No order changed.'
+  return (
+    <div className="pf-handoff pf-status">
+      <SwarmMark />
+      <span role="status">{text}</span>
+      <div className="pf-progress">
+        <i style={{ transform: 'scaleX(' + t / finishAt + ')' }} />
+      </div>
+      <button className="pf-link" onClick={clock.cancel}>
+        Cancel
+      </button>
+    </div>
+  )
+}
+
+function BatchHandoff({ batch, quote, reset, service }) {
+  if (!quote)
+    return (
+      <div className="pf-handoff">
+        <div>
+          <b>What-if estimate</b>
+          <span>Restore the stacked two-pack and its service to review this batch.</span>
+        </div>
+        <button className="pf-soft" onClick={reset}>
+          Restore two-pack
+        </button>
+      </div>
+    )
+  return (
+    <div className="pf-handoff pf-batch">
+      <div>
+        <b>
+          {batch.approved ? 'Box plan approved' : 'Estimated savings'} · {money(quote.total)}
+        </b>
+        <span>
+          {money(quote.saving)} less per order × {units(batch.count, 'order')} · {label(service)} ·{' '}
+          {transit(service)}
+        </span>
+      </div>
+      <button className="pf-primary" onClick={() => batch.onReview()}>
+        <IconDeviceMobile size={17} /> {batch.approved ? 'View box plan' : 'Review box plan'}
+      </button>
+    </div>
+  )
+}
+
+function BatchSummary({ quote, service }) {
+  return (
+    <div className="pf-pair">
+      <div>
+        End to end<b>{money(quote.before)}</b>
+      </div>
+      <IconArrowRight size={25} stroke={1.6} />
+      <div>
+        Stacked<b>{money(quote.after)}</b>
+      </div>
+      <div>
+        <strong>{money(quote.saving)} less per order</strong>
+        Same {service.days}-day delivery
+      </div>
+    </div>
+  )
+}
+
+function Handoff({ order, settings, plan, service, open, reset }) {
   const { plan: dispatch, go, cart, change, toast } = useShop()
   const isHeld = order?.stage === 'On hold'
   const matched = isReserved(order, settings, plan, service)
@@ -128,38 +211,6 @@ function Handoff({ order, settings, plan, service, open, reset, clock, count, si
     if (next.some((n, i) => n !== cart[i])) change({ cart: next, po: null })
     go('supplies')
     toast('Selected sizes included in your Uline draft. Nothing ordered.')
-  }
-  if (clock.t != null) {
-    const t = clock.t
-    const total = count * (plan?.rates.length ?? 0)
-    const splitSaving =
-      plan?.cartons.length === 1 && singles?.rate && service ? round(plan.total - singles.total) : 0
-    const text =
-      t < 1.9
-        ? 'Checking the item and destination'
-        : t < revealAt
-          ? splitSaving > 0
-            ? 'Shipping separately costs ' + money(splitSaving) + ' less than this box.'
-            : 'Testing ' + whole(count) + (count === 1 ? ' packing option' : ' packing options')
-          : t < pricedAt
-            ? 'Comparing ' + whole(total) + ' sample rates'
-            : !service
-              ? 'No service meets the delivery limit'
-              : matched && isHeld
-                ? 'Ready for your review. No label purchased.'
-                : 'Comparison complete. No order changed.'
-    return (
-      <div className="pf-handoff pf-status">
-        <SwarmMark />
-        <span role="status">{text}</span>
-        <div className="pf-progress">
-          <i style={{ transform: 'scaleX(' + t / finishAt + ')' }} />
-        </div>
-        <button className="pf-link" onClick={clock.cancel}>
-          Cancel
-        </button>
-      </div>
-    )
   }
   if (matched && isHeld)
     return (
@@ -235,7 +286,7 @@ function Handoff({ order, settings, plan, service, open, reset, clock, count, si
 
 function samplePose(t, n) {
   if (t == null) return undefined
-  const transitions = n === 1 ? [] : [...scanTimes.slice(1, n), revealAt]
+  const transitions = scanTimes.slice(1, n)
   const start = transitions.findLast((at) => t >= at)
   const mesh = transitions.reduce(
     (m, at) => Math.max(m, ramp(t, at - 0.51, at - 0.04) * (1 - ramp(t, at + 0.04, at + 0.61))),
@@ -250,10 +301,10 @@ function samplePose(t, n) {
   }
 }
 
-export default function BoxFinder({ full = false }) {
+export default function BoxFinder({ full = false, batch }) {
   const { orders, desk, setDesk, options, motion, open: overlay } = useShop()
   const { settings, mine, orderId, chosenId, pickRate, view } = desk
-  const order = orders.find((o) => o.id === orderId && !o.fba)
+  const order = batch ? null : orders.find((o) => o.id === orderId && !o.fba)
   const [modal, sheet] = useState(null)
   const root = useRef(null)
   const setFields = (patch) => setDesk((prior) => ({ ...prior, ...patch }))
@@ -296,6 +347,7 @@ export default function BoxFinder({ full = false }) {
   const product = order?.product ?? 0
   const priceView = running ? t >= ratesAt : view === 'rates'
   const isStock = settings.mode === 'stock'
+  const quote = batch ? batchQuote({ ...desk, by }, plans, chosen, service, batch.count) : null
   const reserved = isReserved(order, settings, chosen, service)
   const scenario =
     order &&
@@ -305,29 +357,31 @@ export default function BoxFinder({ full = false }) {
       (order.id === heldId && !reserved && !running))
   const last = top.at(-1)
   const reveal = running && t >= revealAt && last?.rate && last.total > best?.total
-  // Keep the comparison with the last shape through the carrier scan.
-  // Return to the separate-box baseline only after the result settles.
+  const remaining = top.filter(
+    (p, i) => p.rate && (p.total === best.total || strokeProgress(t, i, top.length) < 1),
+  ).length
+  // A launch decision always uses the end-to-end baseline. The daily
+  // estimator keeps its separate-box comparison outside playback.
   const deal =
     running && service
-      ? reveal
+      ? reveal && priceView
         ? 'Save ' +
           money(round(last.total - best.total)) +
           ' vs. ' +
           shapeText(last).toLowerCase() +
           '.'
-        : parcelText(chosen.cartons.length) +
-          ' · ' +
-          service.billable.reduce((sum, w) => sum + w, 0) +
-          ' lb billed'
-      : best && service
-        ? comparisonText(reference, singles, best[by], settings.qty, by)
-        : ''
+        : money(service.quote) + ' + ' + money(chosen.materials)
+      : quote
+        ? money(quote.saving) + ' less than ' + money(quote.before) + ' end to end.'
+        : best && service
+          ? comparisonText(reference, singles, best[by], settings.qty, by)
+          : ''
   const activeScan = running && t < (priceView ? pricedAt : revealAt)
   const emphasis = reveal ? Math.sin(Math.PI * progress(t, revealAt, revealAt + 0.56)) : 0
   const reset = () => {
     clock.cancel()
     sheet(null)
-    setDesk(makeDesk())
+    setDesk(batch ? makeDesk({ settings: {} }) : makeDesk())
   }
   const open = (kind) => {
     if (running && chosen)
@@ -399,23 +453,30 @@ export default function BoxFinder({ full = false }) {
         <div className="pf-top">
           <div className="pf-heading">
             {!full && <h2>Box finder</h2>}
-            <button
-              className="pf-open-orders"
-              onClick={() => open('orders')}
-              aria-label={
-                order ? 'Load order, ' + names[order.channel] + ' #' + order.id : 'Load order'
-              }
-            >
-              {order ? <Brand name={order.channel} size={20} /> : <IconPackageImport size={18} />}
-              {order ? (
-                <span>
-                  <span>{names[order.channel]} </span>#{order.id}
-                </span>
-              ) : (
-                'Load order'
-              )}
-              <IconChevronDown size={15} stroke={1.65} />
-            </button>
+            {batch ? (
+              <>
+                <b className="pf-sample-count">{units(batch.count, 'two-pack')}</b>
+                <span className="pf-stage">{!running && !quote ? 'What-if' : 'Sample rates'}</span>
+              </>
+            ) : (
+              <button
+                className="pf-open-orders"
+                onClick={() => open('orders')}
+                aria-label={
+                  order ? 'Load order, ' + names[order.channel] + ' #' + order.id : 'Load order'
+                }
+              >
+                {order ? <Brand name={order.channel} size={20} /> : <IconPackageImport size={18} />}
+                {order ? (
+                  <span>
+                    <span>{names[order.channel]} </span>#{order.id}
+                  </span>
+                ) : (
+                  'Load order'
+                )}
+                <IconChevronDown size={15} stroke={1.65} />
+              </button>
+            )}
             {order && (
               <span
                 className={'pf-stage' + (order.stage === 'On hold' && !scenario ? ' is-hold' : '')}
@@ -477,7 +538,9 @@ export default function BoxFinder({ full = false }) {
           {chosen && (
             <section className="pf-results" aria-label="Packing recommendations">
               <div className="pf-summary" aria-live={running ? 'off' : 'polite'} aria-atomic="true">
-                {service ? (
+                {quote && priceView ? (
+                  <BatchSummary quote={quote} service={service} />
+                ) : service ? (
                   <>
                     <h3
                       key={reference}
@@ -493,7 +556,13 @@ export default function BoxFinder({ full = false }) {
                       {money(reference)}
                     </h3>
                     <div className="pf-summary-copy">
-                      <b>{by === 'total' ? 'Estimated total' : 'Postage only'}</b>
+                      <b>
+                        {running && !priceView
+                          ? 'Postage + ' + (chosen.cartons.length === 1 ? 'carton' : 'cartons')
+                          : by === 'total'
+                            ? 'Estimated total'
+                            : 'Postage only'}
+                      </b>
                       <p className={reference > best?.[by] ? 'pf-over' : ''}>{deal}</p>
                     </div>
                     <FeeMeter
@@ -532,6 +601,9 @@ export default function BoxFinder({ full = false }) {
                       View all <IconChevronRight size={15} />
                     </button>
                   )}
+                  {running && !priceView && rows.length <= 4 && best && (
+                    <span className="pf-remaining">{units(remaining, 'option')} left</span>
+                  )}
                 </div>
                 {priceView ? (
                   <CarrierTable
@@ -540,7 +612,7 @@ export default function BoxFinder({ full = false }) {
                       apply({ chosenId: chosen.id, pickRate: index, view: 'rates' })
                     }
                     chosen={service}
-                    time={t}
+                    time={clock.finished ? finishAt : t}
                   />
                 ) : (
                   <PlanTable
@@ -568,6 +640,13 @@ export default function BoxFinder({ full = false }) {
                         <b>{label(service)}</b> · {transit(service)}
                       </span>
                     </span>
+                    {running && !priceView && best && last?.total > best.total && (
+                      <span className="pf-scan-delta">
+                        {amount > best.total
+                          ? money(round(amount - best.total)) + ' above lowest'
+                          : money(round(last.total - best.total)) + ' less per order'}
+                      </span>
+                    )}
                     <button className="pf-link" onClick={() => open('details')}>
                       Cost breakdown <IconArrowUpRight size={16} />
                     </button>
@@ -577,20 +656,29 @@ export default function BoxFinder({ full = false }) {
             </section>
           )}
         </div>
-        <Handoff
-          order={order}
-          settings={settings}
-          plan={chosen}
-          service={service}
-          open={overlay}
-          reset={reset}
-          clock={clock}
-          count={rows.length}
-          singles={singles}
-        />
+        {running ? (
+          <RunStatus
+            clock={clock}
+            count={rows.length}
+            plan={chosen}
+            service={service}
+            ready={batch ? !!quote && !batch.approved : reserved && order?.stage === 'On hold'}
+          />
+        ) : batch ? (
+          <BatchHandoff batch={batch} quote={quote} service={service} reset={reset} />
+        ) : (
+          <Handoff
+            order={order}
+            settings={settings}
+            plan={chosen}
+            service={service}
+            open={overlay}
+            reset={reset}
+          />
+        )}
         {running && <SwarmLayer time={t} agents={agents} />}
       </div>
-      {full && (
+      {full && !batch && (
         <div className="pf-incoming">
           <h2>Orders awaiting packing or review</h2>
           <OrderQueue orders={orders} settings={settings} onChoose={load} />
@@ -598,7 +686,9 @@ export default function BoxFinder({ full = false }) {
       )}
       {modal && (
         <Sheet kind={modal} title={titles[modal]} onClose={() => sheet(null)}>
-          {modal === 'orders' && <OrderQueue orders={orders} settings={settings} onChoose={load} />}
+          {!batch && modal === 'orders' && (
+            <OrderQueue orders={orders} settings={settings} onChoose={load} />
+          )}
           {modal === 'settings' && <Settings settings={settings} onApply={update} />}
           {modal === 'custom' && (
             <CustomSize

@@ -1,5 +1,5 @@
 import { checkCarton, estimatePacking } from '../packing.js'
-import { money, round } from '../model.js'
+import { money, round, units } from '../model.js'
 
 export const defaults = {
   qty: 2,
@@ -17,6 +17,30 @@ export const whole = (n) => n.toLocaleString('en-US')
 export const transit = (r) => (r.days === 1 ? '1 business day' : r.days + ' business days')
 export const label = (r) => r.carrier + ' ' + r.service
 export const keyOf = (box) => box.inside.join('x')
+
+// Compare like for like: all services use the same carton(s), so the
+// difference in total cost is exactly the difference in postage.
+export function rateNote(plan, service) {
+  const best = plan.rate
+  if (!best || !service.eligible) return 'Misses the delivery limit'
+  const extra = round(service.quote - best.quote)
+  if (extra === 0)
+    return (
+      money(service.quote) +
+      ' postage + ' +
+      money(plan.materials) +
+      (plan.cartons.length === 1 ? ' carton' : ' cartons')
+    )
+  const difference = service.days - best.days
+  const duration = Math.abs(difference) === 1 ? 'one day' : units(Math.abs(difference), 'day')
+  const reason =
+    difference === 0
+      ? ' for the same delivery time'
+      : difference > 0
+        ? ' and ' + duration + ' slower'
+        : ' to arrive ' + duration + ' earlier'
+  return money(extra) + ' more' + reason
+}
 
 // A guided demo answer, not free-form order intake. Strip dimension triples
 // before looking for a count so "15 × 12 × 10" never becomes 12 units.

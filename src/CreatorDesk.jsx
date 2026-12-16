@@ -1,6 +1,7 @@
 import React, { useId, useRef, useState } from 'react'
 import {
   IconArrowLeft,
+  IconArrowRight,
   IconArrowUpRight,
   IconBookmark,
   IconBookmarkFilled,
@@ -246,7 +247,7 @@ function CreatorLane({ person, value, approved, added, toggle, review, staged, r
   )
 }
 
-export default function CreatorDesk({ saved, onSave, toast }) {
+export default function CreatorDesk({ saved, onSave, toast, audience }) {
   const { motion } = useShop()
   const { shortlist = [], drafts = {}, approved = [], source = 'all', selected } = saved
   const [editing, setEditing] = useState(false)
@@ -312,6 +313,16 @@ export default function CreatorDesk({ saved, onSave, toast }) {
   }
 
   const summary = statusLine(run, staged, valid, approved.length)
+  const showPitches = active ? time >= 2.74 : staged
+  const unlisted = shown.filter((p) => !shortlist.includes(p.code))
+  function addMatches() {
+    save({ shortlist: [...shortlist, ...unlisted.map((p) => p.code)] })
+    toast(
+      unlisted.length === 1
+        ? unlisted[0].name + ' added to shortlist.'
+        : unlisted.length + ' creators added to shortlist.',
+    )
+  }
 
   return (
     <section
@@ -324,7 +335,13 @@ export default function CreatorDesk({ saved, onSave, toast }) {
     >
       <header className="scout-toolbar">
         <div>
-          <h2>Creator outreach</h2>
+          <h2>
+            {review
+              ? 'Review a pitch'
+              : showPitches
+                ? 'Draft personal pitches'
+                : 'Find new creators'}
+          </h2>
           <p role="status">{summary}</p>
         </div>
         {active ? (
@@ -439,6 +456,7 @@ export default function CreatorDesk({ saved, onSave, toast }) {
           className="scout-deck"
           aria-label="Creator matches"
           aria-busy={active}
+          data-pitches={showPitches}
           data-count={shown.length}
         >
           {shown.map((p) => (
@@ -457,10 +475,21 @@ export default function CreatorDesk({ saved, onSave, toast }) {
         </div>
       )}
       <footer className="scout-line scout-foot">
-        <span>Sample profiles only. No messages are sent.</span>
+        <span>Sample profiles · Drafts stay unsent</span>
         <span>
           {approved.length} of {total} approved
         </span>
+        {!active && !review && unlisted.length > 0 && (
+          <button className="btn ghost" onClick={addMatches}>
+            <I as={IconBookmark} size={16} /> Shortlist {unlisted.length}{' '}
+            {unlisted.length === 1 ? 'match' : 'matches'}
+          </button>
+        )}
+        {audience && !active && (
+          <button className="btn ghost" onClick={audience}>
+            Test two audiences <I as={IconArrowRight} size={16} />
+          </button>
+        )}
       </footer>
       {active && <SwarmLayer time={time} agents={agents} />}
     </section>

@@ -309,12 +309,15 @@ export default function Orders({ options }) {
 }
 
 export function OrderDetail({ id }) {
-  const { orders, plan, go, open, s, change, close } = useShop()
+  const { orders, plan, go, open, s, change, close, mode } = useShop()
   const o = orders.find((x) => x.id === id) || archives.flat().find((x) => x.id === id)
   if (!o) return <div className="modal-body">No matching order.</div>
+  // The launch uses a separate historical attribution window. A receipt
+  // from that window is evidence, not a launch packing/approval action.
+  const historical = mode === 'launch'
   const trip = plan.trips.findIndex((t) => t.packages.some((p) => p.id === id))
-  const held = o.stage === 'On hold'
-  const canPack = ready(o)
+  const held = !historical && o.stage === 'On hold'
+  const canPack = !historical && ready(o)
   const carton = cartonForOrder(o)
   const compare = (tab) => go('finder', { order: o, settings: { qty: o.qty, dest: o.dest }, tab })
   return (
@@ -322,8 +325,18 @@ export function OrderDetail({ id }) {
       <div className="modal-body stack">
         <div className="spread">
           <Channel name={o.channel} />
-          <Status value={o.stage} />
+          {historical ? (
+            <span className="muted">Historical sample</span>
+          ) : (
+            <Status value={o.stage} />
+          )}
         </div>
+        {historical && (
+          <p className="footnote">
+            Attribution window only. This receipt is not included in launch orders, costs or
+            dispatch.
+          </p>
+        )}
         <div className="featured-order">
           <Picture item={o.product} size={76} />
           <div>
@@ -369,7 +382,7 @@ export function OrderDetail({ id }) {
             </>
           )}
         </div>
-        {o.fba ? (
+        {historical ? null : o.fba ? (
           <p className="muted">
             Amazon handles packing and delivery. This order counts toward sales, not your label
             costs, local inventory reservations or vehicle load.
@@ -412,7 +425,7 @@ export function OrderDetail({ id }) {
             <Next />
           </button>
         )}
-        {o.special && !held && (
+        {!historical && o.special && !held && (
           <button className="text-action" onClick={() => open('review', 'rate')}>
             View shipping decision <Next />
           </button>

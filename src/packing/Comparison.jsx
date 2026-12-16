@@ -9,8 +9,17 @@ import {
 import { Brand } from '../core.jsx'
 import { money, round, units } from '../model.js'
 import { ParcelMark } from './ParcelArt.jsx'
-import { ramp } from '../studio/story.js'
-import { boxGroups, dims, label, parcelText, shapeText, shortSize, whole } from './present.js'
+import { pricedAt, revealAt, strokeProgress } from './desk.js'
+import {
+  boxGroups,
+  dims,
+  label,
+  parcelText,
+  rateNote,
+  shapeText,
+  shortSize,
+  whole,
+} from './present.js'
 
 function Column({ by, onSort, name, children }) {
   return (
@@ -25,13 +34,9 @@ function Column({ by, onSort, name, children }) {
     </button>
   )
 }
-function PriceMark({ rate, boxes, scale, progress = 1 }) {
+function PriceMark({ rate, boxes, scale }) {
   return (
-    <div
-      className="pf-cost-line"
-      aria-hidden="true"
-      style={{ transform: 'scaleX(' + progress + ')' }}
-    >
+    <div className="pf-cost-line" aria-hidden="true">
       <i style={{ width: (100 * (rate.quote - rate.oversize)) / scale + '%' }} />
       {rate.oversize > 0 && <span style={{ width: (100 * rate.oversize) / scale + '%' }} />}
       <b style={{ width: (100 * boxes) / scale + '%' }} />
@@ -90,6 +95,24 @@ export function PlanTable({
   time,
 }) {
   const tie = rows.filter((p) => p[by] != null && p[by] === cheapest).length > 1
+  if (time != null)
+    return (
+      <div className="pf-table pf-compare" role="group" aria-label="Box cost comparison">
+        {rows.map((p, i) => (
+          <ComparisonRow
+            key={p.id}
+            plan={p}
+            custom={p.id === customID}
+            index={i}
+            count={rows.length}
+            win={p.total != null && p.total === cheapest}
+            selected={p === selected}
+            onPick={() => onPick(p)}
+            time={time}
+          />
+        ))}
+      </div>
+    )
   return (
     <div
       className={'pf-table' + (all ? ' pf-all-table' : '')}
@@ -114,7 +137,6 @@ export function PlanTable({
         const current = p === selected,
           win = p[by] != null && p[by] === cheapest
         const name = p.id === customID ? 'Your box' : shapeText(p)
-        const progress = time == null ? 1 : ramp(time, 3.5 + i * 0.55, 6.55 + i * 0.25)
         return (
           <button
             key={p.id}
@@ -160,9 +182,7 @@ export function PlanTable({
             </span>
             <span className="pf-box-col">{money(p.materials)}</span>
             <span className="pf-final">{p.rate ? money(p.total) : '—'}</span>
-            {p.rate && (
-              <PriceMark rate={p.rate} boxes={p.materials} scale={max} progress={progress} />
-            )}
+            {p.rate && <PriceMark rate={p.rate} boxes={p.materials} scale={max} />}
             {win && <span className="pf-cheap">{tie ? 'Tied low' : 'Lowest'}</span>}
             <span className="pf-dot-select" aria-hidden="true">
               {current && <IconCheck size={13} stroke={2.4} />}
@@ -174,71 +194,126 @@ export function PlanTable({
   )
 }
 
-export function CarrierTable({ plan, onRate, chosen, time }) {
-  const rows = plan.rates,
-    max = Math.max(...rows.map((r) => r.quote)) + plan.materials
-  const ordered = [...rows].sort((a, b) => Number(b.eligible) - Number(a.eligible))
+// The ink covers the quote, not the explanation or the click target.
+// Draw in the playback clock so pause, skip and reduced motion agree.
+const pencil = [
+  'M2 8 C90 4 177 6.8 252 6 S462 3 598 4',
+  'M2 7 Q106 5 187 6 C327 9 463 3 598 4.5',
+  'M2 8 Q87 4 251 6 C387 7 496 3 598 3.2',
+]
+
+function Strike({ index, amount }) {
+  if (!amount) return null
   return (
-    <div className="pf-table pf-carriers" role="group" aria-label="Carrier rate comparison">
-      <div className="pf-rank-row pf-headers">
-        <span>Carrier &amp; service</span>
-        <span>Transit</span>
-        <span>Postage</span>
-        <span>Total</span>
-      </div>
-      {ordered.map((r, i) => {
-        const win = r.eligible && r.quote === plan.postage,
-          current = chosen === r
-        return (
-          <button
-            type="button"
-            key={r.index}
-            data-row={i}
-            className={'pf-rank-row pf-rank' + (win ? ' pf-win' : '')}
-            onClick={() => onRate(r.index)}
-            aria-pressed={current}
-            disabled={!r.eligible}
-          >
-            <span className="pf-design">
-              <span className="pf-svc">
-                <Brand name={r.carrier} size={31} />
-              </span>
-              <span className="pf-arr-info">
-                <strong>
-                  {r.carrier} <span>{r.service}</span>
-                </strong>
-                <small>
-                  {!r.eligible ? (
-                    'Misses deadline'
-                  ) : (
-                    <>
-                      {r.billable.reduce((a, b) => a + b, 0) + ' lb billed'}
-                      {r.oversize ? (
-                        <IncludedFee rate={r} />
-                      ) : (
-                        ' · ' + units(r.billable.length, 'label')
-                      )}
-                    </>
-                  )}
-                </small>
-              </span>
+    <svg className="pf-strike" viewBox="0 0 600 12" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        d={pencil[(index - 1) % pencil.length]}
+        pathLength="1"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="2.5"
+        strokeDasharray="1"
+        strokeDashoffset={1 - amount}
+      />
+    </svg>
+  )
+}
+
+function BoxNote({ plan }) {
+  if (!plan.rate) return 'No eligible rate'
+  if (plan.rate.oversize)
+    return <span className="pf-fee-copy">{money(plan.rate.oversize)} length fee</span>
+  return plan.cartons.length > 1 ? units(plan.cartons.length, 'shipping label') : 'No length fee'
+}
+
+function ComparisonRow({ plan, rate, custom, index, count, win, selected, onPick, time }) {
+  const quoted = rate ?? plan.rate
+  const total = rate ? round(rate.quote + plan.materials) : plan.total
+  const ink = win || !plan.rate ? 0 : strokeProgress(time, index, count, !!rate)
+  const winner = win && (time == null || time >= (rate ? pricedAt : revealAt))
+  const name = rate ? label(rate) : custom ? 'Your box' : shapeText(plan)
+  const title = quoted
+    ? label(quoted) +
+      ' · ' +
+      units(quoted.days, 'day') +
+      ' · ' +
+      money(quoted.quote) +
+      ' postage + ' +
+      money(plan.materials) +
+      ' packaging'
+    : undefined
+  return (
+    <button
+      type="button"
+      data-row={index}
+      title={title}
+      className={'pf-rank pf-compare-row' + (winner ? ' pf-win' : '')}
+      data-state={winner ? 'winner' : ink === 1 ? 'out' : ink > 0 ? 'cut' : 'pending'}
+      aria-pressed={selected}
+      onClick={onPick}
+      disabled={rate && !rate.eligible}
+    >
+      <span className="pf-compare-icon">
+        {rate ? <Brand name={rate.carrier} size={31} /> : <ParcelMark plan={plan} />}
+      </span>
+      <span className="pf-compare-body">
+        <span className="pf-compare-price">
+          <strong>{name}</strong>
+          {winner && (
+            <span className="pf-lowest">
+              <IconCheck size={15} />
+              {rate ? 'Cheapest' : 'Lowest cost'}
             </span>
-            <span>{units(r.days, 'day')}</span>
-            <span>{money(r.quote)}</span>
-            <span className="pf-final">{money(round(r.quote + plan.materials))}</span>
-            <PriceMark
-              rate={r}
-              boxes={plan.materials}
-              scale={max}
-              progress={time == null ? 1 : ramp(time, 9.84 + i * 0.28, 11.48 + i * 0.28)}
-            />
-            {win && <span className="pf-cheap">Cheapest</span>}
-            <span className="pf-dot-select" aria-hidden="true">
-              {current && <IconCheck size={13} stroke={2.4} />}
-            </span>
-          </button>
-        )
-      })}
+          )}
+          {rate && <span className="pf-days">{units(rate.days, 'day')}</span>}
+          <b className="pf-final">{total == null ? '—' : money(total)}</b>
+          <Strike index={index} amount={ink} />
+        </span>
+        <span className="pf-compare-note">
+          {rate ? (
+            <>
+              <span>{rateNote(plan, rate)}</span>
+              {time == null && !win && (
+                <span className="pf-label-quote">{money(rate.quote)} postage</span>
+              )}
+            </>
+          ) : (
+            <>
+              <span>
+                <SizeLabel plan={plan} />
+                {boxGroups(plan).length === 1 ? ' in' : ''}
+              </span>
+              <BoxNote plan={plan} />
+            </>
+          )}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+export function CarrierTable({ plan, onRate, chosen, time }) {
+  const ordered = [...plan.rates].sort((a, b) => Number(b.eligible) - Number(a.eligible))
+  return (
+    <div
+      className="pf-table pf-carriers pf-compare"
+      role="group"
+      aria-label="Carrier rate comparison"
+    >
+      {ordered.map((r, i) => (
+        <ComparisonRow
+          key={r.index}
+          plan={plan}
+          rate={r}
+          index={i}
+          count={ordered.length}
+          win={r.eligible && r.quote === plan.postage}
+          selected={chosen === r}
+          onPick={() => onRate(r.index)}
+          time={time}
+        />
+      ))}
     </div>
   )
 }

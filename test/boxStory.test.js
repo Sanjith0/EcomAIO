@@ -79,7 +79,7 @@ test('Liveswarm scans available layouts and returns to the winner for carrier co
       }
     }
     for (const [i, t] of scanTimes.slice(0, count).entries()) {
-      assert.equal(previewIndex(t, count), i)
+      assert.equal(previewIndex(t, count), count - i - 1)
     }
     for (const t of [null, ratesAt, pricedAt, finishAt]) assert.equal(previewIndex(t, count), 0)
   }
