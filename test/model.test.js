@@ -103,11 +103,11 @@ test('three units favor one dimensional-weight triple over split or oversized ca
   const [winner] = options
   assert.deepEqual(winner.cartons, [boxes[2]])
   assert.deepEqual(winner.rates[0].billable, [64])
-  assert.equal(winner.rates[0].quote, 37.06)
+  assert.equal(winner.rates[0].quote, 47.06)
   assert.equal(winner.materials, 5.26)
   assert.deepEqual(
     options.map((o) => o.total),
-    [42.32, 47.81, 53.76, 65.14],
+    [52.32, 52.81, 53.76, 65.14],
   )
   assert.equal(options.find((o) => o.cartons.includes(boxes[3])).rates[0].oversize, 18)
 })

@@ -293,32 +293,88 @@ export const destinations = [
   { name: 'Houston, TX', factor: 0.8, days: -1 },
   { name: 'Boston, MA', factor: 1.33, days: 1 },
 ]
-// For comparison only, not carrier rules, negotiated prices or delivery promises.
-export const buildRates = (cartons, lb = unitWeight, dest = 0) =>
-  freight
+// Fictional comparison rules only. Rows follow freight indices, not price rank.
+export const sizeLimits = [22, 30, 45]
+export const sizeFees = [
+  [5, 10, 18],
+  [1.5, 8.75, 18],
+  [4.5, 10, 18],
+  [6, 12, 20],
+]
+export function sizeBand(box, index) {
+  const edge = Math.max(...box.outside)
+  const band = sizeLimits.findLastIndex((limit) => edge > limit)
+  return { edge, limit: sizeLimits[band] ?? 0, fee: band < 0 ? 0 : sizeFees[index][band] }
+}
+
+// Only DIM volume uses the stepped dimensions. Fit, length fees and loading
+// always use the physical carton, never its rounded billing envelope.
+export const dimensionSteps = [2, 4, 3]
+function roundedEdges(box) {
+  return box.outside
+    .map((length, axis) => ({ length, axis }))
+    .sort((a, b) => b.length - a.length)
+    .map(({ length, axis }, i) => ({
+      axis,
+      billed: Math.ceil(length / dimensionSteps[i]) * dimensionSteps[i],
+    }))
+}
+export function ratedDimensions(box, stepped = false) {
+  if (!stepped) return box.outside
+  return roundedEdges(box).map(({ billed }) => billed)
+}
+
+// Put the rounded lengths back onto their physical axes for the 3D overlay.
+export function billingEnvelope(box) {
+  const extent = []
+  for (const { axis, billed } of roundedEdges(box)) extent[axis] = billed
+  return extent
+}
+
+function postageCents(index, weight, lane) {
+  const f = freight[index]
+  const discount = index === 2 && weight <= 19 ? 0.84 : index === 1 && lane.factor <= 0.8 ? 0.83 : 1
+  return Math.round(
+    ((f.base + weight * f.increment) * lane.factor * discount + Number.EPSILON) * 100,
+  )
+}
+
+// Previously booked labels keep the original tariff and actual dimensions.
+function historicalQuote(box, index, dest) {
+  const weight = Math.ceil(Math.max(weightFor(box), vol(box.outside) / freight[index].divisor))
+  return (
+    postageCents(index, weight, destinations[dest]) / 100 + (Math.max(...box.outside) > 45 ? 18 : 0)
+  )
+}
+
+export function buildRates(cartons, lb = unitWeight, dest = 0, stepped = false) {
+  const lane = destinations[dest]
+  const parcels = cartons.map((box) => ({
+    box,
+    weight: weightFor(box, lb),
+    volume: vol(ratedDimensions(box, stepped)),
+  }))
+  return freight
     .map((f, index) => {
-      const lane = destinations[dest]
-      const billable = cartons.map((box) =>
-        Math.ceil(Math.max(weightFor(box, lb), vol(box.outside) / f.divisor)),
-      )
-      const base = sum(billable, (w) =>
-        round(
-          (f.base + w * f.increment) *
-            lane.factor *
-            (index === 2 && w <= 19 ? 0.84 : index === 1 && lane.factor <= 0.8 ? 0.83 : 1),
-        ),
-      )
-      const oversize = cartons.filter((box) => Math.max(...box.outside) > 45).length * 18
+      let baseCents = 0,
+        feeCents = 0
+      const billable = parcels.map(({ box, weight, volume }) => {
+        const billed = Math.ceil(Math.max(weight, volume / f.divisor))
+        baseCents += postageCents(index, billed, lane)
+        feeCents += Math.round(sizeBand(box, index).fee * 100)
+        return billed
+      })
       return {
         ...f,
         index,
         billable,
-        quote: round(base + oversize),
-        oversize,
+        quote: (baseCents + feeCents) / 100,
+        oversize: feeCents / 100,
         days: index === 3 ? 2 : Math.max(1, f.days + lane.days),
       }
     })
     .sort((a, b) => a.quote - b.quote || a.days - b.days)
+}
 export const sampleRates = buildRates([heldBox])
 export const rateById = (i) => sampleRates.find((r) => r.index === i)
 export const original = rateById(3)
@@ -339,10 +395,10 @@ export const boxPlans = (n) => {
   if (n === 3) out.splice(1, 0, [boxes[3]])
   return out
 }
-export const packingOptions = (n, lb = unitWeight, dest = 0) =>
+export const packingOptions = (n, lb = unitWeight, dest = 0, stepped = false) =>
   boxPlans(n)
     .map((cartons) => {
-      const rates = buildRates(cartons, lb, dest)
+      const rates = buildRates(cartons, lb, dest, stepped)
       const materials = sum(cartons, (b) => priceEach(b, b.bundle))
       const volume = sum(cartons, (b) => vol(b.inside))
       const fill = Math.round(((n * vol(item)) / volume) * 100)
@@ -443,8 +499,7 @@ function generateDay(day) {
       ? 0
       : special
         ? original.quote
-        : buildRates([boxFor(qty)], unitWeight, dest).find((r) => r.index === ratesIndex[carrier])
-            .quote
+        : historicalQuote(boxFor(qty), ratesIndex[carrier], dest)
     const service = fba
       ? 'Amazon logistics'
       : special

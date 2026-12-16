@@ -1,17 +1,29 @@
 import React from 'react'
 import { IconChevronDown } from '@tabler/icons-react'
-import { buildRates, destinations, item, money, round, units, vol, weightFor } from '../model.js'
+import {
+  buildRates,
+  destinations,
+  dimensionSteps,
+  item,
+  money,
+  ratedDimensions,
+  round,
+  units,
+  vol,
+  weightFor,
+} from '../model.js'
+import { LabelFee } from './LengthFee.jsx'
 import './price-detail.css'
 
 const inches = (dims) => dims.map((n) => +n.toFixed(5)).join(' × ') + ' in'
 
-function labelGroups(cartons, rate, { lb, dest }) {
+function labelGroups(cartons, rate, { lb, dest, stepped }) {
   const groups = new Map()
   for (const box of cartons) {
     // A partially filled carton can have a different billable weight.
     const key = box.id + '@' + box.units
     if (!groups.has(key)) {
-      const label = buildRates([box], lb, dest).find((r) => r.index === rate.index)
+      const label = buildRates([box], lb, dest, stepped).find((r) => r.index === rate.index)
       groups.set(key, { key, box, label, count: 0 })
     }
     groups.get(key).count++
@@ -19,9 +31,10 @@ function labelGroups(cartons, rate, { lb, dest }) {
   return [...groups.values()]
 }
 
-function LabelGroup({ box, label, count, lb }) {
+function LabelGroup({ box, label, count, lb, stepped }) {
   const packed = weightFor(box, lb)
-  const dimensional = vol(box.outside) / label.divisor
+  const rated = ratedDimensions(box, stepped)
+  const dimensional = vol(rated) / label.divisor
   return (
     <section className="pf-detail-group">
       <div className="pf-detail-row">
@@ -32,6 +45,12 @@ function LabelGroup({ box, label, count, lb }) {
         {inches(box.outside)} outside · {units(box.units, 'item')} per box · {box.tare.toFixed(2)}{' '}
         lb empty
       </p>
+      {stepped && (
+        <p className="pf-detail-rated">
+          <strong>{inches(rated)} for billing only</strong> · {dimensionSteps.join(' / ')} in
+          rounding (demo)
+        </p>
+      )}
       <dl className="pf-detail-stats">
         <div>
           <dt>Packed</dt>
@@ -59,6 +78,7 @@ function LabelGroup({ box, label, count, lb }) {
           <dd>{money(box.price)}</dd>
         </div>
       </dl>
+      <LabelFee box={box} label={label} />
     </section>
   )
 }
@@ -91,9 +111,14 @@ function Method({ plan, rate, settings, lane, groups }) {
       </p>
       <p>
         <strong>Weight.</strong> Packed weight is the weight of all items in a box plus the empty
-        box, rounded to 0.01 lb. We add 0.375 in to inside length and width and 0.625 in to height.
-        Outside volume in cubic inches divided by {rate.divisor} gives dimensional weight. We use
-        the larger weight before display rounding and round up to a whole pound for each label.
+        box, rounded to 0.01 lb. We add 0.375 in to inside length and width and 0.625 in to height.{' '}
+        {settings.stepped
+          ? 'For this what-if, we sort the outside edges from longest to shortest and round them up to multiples of ' +
+            dimensionSteps.join(' / ') +
+            ' inches. The rounded volume'
+          : 'The outside volume'}{' '}
+        in cubic inches divided by {rate.divisor} gives dimensional weight. We use the larger weight
+        before display rounding and round up to a whole pound for each label.
       </p>
       <p>
         <strong>Postage.</strong> We use one service for the order. For each label, we add{' '}
@@ -105,9 +130,11 @@ function Method({ plan, rate, settings, lane, groups }) {
         {rate.index === 1 &&
           lane.factor <= 0.8 &&
           ' This lane qualifies for 17% off FedEx Ground because its multiplier is 0.80 or less.'}{' '}
-        We round each result to cents, then add $18 per box if any outside dimension exceeds 45 in.
+        We round each result to cents, then add a length fee for each box. Only the highest
+        threshold exceeded by the physical carton applies. The fee tiers and rounding options are
+        fictional, not carrier policies.
         {rate.oversize > 0 &&
-          ' The postage above includes ' + money(rate.oversize) + ' in these fees.'}
+          ' Postage includes ' + money(rate.oversize) + ' in length fees for this order.'}
       </p>
       {groups.map(({ key, box, label, count }) => (
         <div className="pf-detail-row pf-detail-line" key={key}>
@@ -131,7 +158,35 @@ function Method({ plan, rate, settings, lane, groups }) {
   )
 }
 
-export function PriceDetail({ plan, rate, settings }) {
+function Rounding({ plan, rate, settings, onBilling }) {
+  const { stepped, lb, dest, days } = settings
+  const alternate = buildRates(plan.cartons, lb, dest, !stepped)
+  const sameService = alternate.find((r) => r.index === rate.index)
+  const nextBest = alternate.find((r) => !days || r.days <= days)
+  const billed = sameService.billable.reduce((a, b) => a + b, 0)
+  return (
+    <label className="pf-adjust-line pf-billing">
+      <span>
+        <strong>{dimensionSteps.join(' / ')} in rounding</strong> · Demo
+        <small id="pf-billing-note">
+          {stepped ? 'With measured edges' : 'With rounded edges'}: {billed} lb billed ·{' '}
+          {money(round(sameService.quote + plan.materials))} total for the same service. Updates all
+          estimates.
+        </small>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={stepped}
+        aria-label={dimensionSteps.join(' / ') + ' in rounding'}
+        aria-describedby="pf-billing-note"
+        onChange={(e) => onBilling(e.target.checked, nextBest.index !== rate.index)}
+      />
+    </label>
+  )
+}
+
+export function PriceDetail({ plan, rate, settings, onBilling }) {
   const lane = destinations[settings.dest]
   const groups = labelGroups(plan.cartons, rate, settings)
   return (
@@ -144,7 +199,7 @@ export function PriceDetail({ plan, rate, settings }) {
           {lane.name} · {units(rate.days, 'business day')}
         </span>
       </div>
-      <div className="pf-detail-sum">
+      <div className="pf-detail-sum" aria-live="polite" aria-atomic="true">
         <div>
           Postage<strong>{money(rate.quote)}</strong>
         </div>
@@ -157,11 +212,13 @@ export function PriceDetail({ plan, rate, settings }) {
           Est. total<strong>{money(round(rate.quote + plan.materials))}</strong>
         </div>
       </div>
+      <Rounding plan={plan} rate={rate} settings={settings} onBilling={onBilling} />
       {groups.map(({ key, ...group }) => (
-        <LabelGroup key={key} {...group} lb={settings.lb} />
+        <LabelGroup key={key} {...group} lb={settings.lb} stepped={settings.stepped} />
       ))}
       <p className="pf-detail-note">
         For each label, we round the higher of packed and dimensional weight up to a whole pound.
+        These example prices and fees are not carrier quotes.
       </p>
       <Method plan={plan} rate={rate} settings={settings} lane={lane} groups={groups} />
     </div>

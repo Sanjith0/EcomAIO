@@ -268,7 +268,73 @@ function packFace(sku, face) {
   })
 }
 
-function draw(ctx, carton, progress, angle, explode, product, mesh) {
+// A physical section through the closed carton, on the same axes as its
+// rulers. The near two edges of the section sit on the visible cutaway.
+function section(ctx, point, [L, W, H], axis, t, color, opacity) {
+  const { path, gradient } = brushes(ctx)
+  const slice = (u, v) => {
+    if (axis === 0) return point(L * t, W * u, H * v)
+    if (axis === 1) return point(L * u, W * (1 - t), H * v)
+    return point(L * u, W * v, H * t)
+  }
+  const front = slice(0, 0),
+    a = slice(1, 0),
+    far = slice(1, 1),
+    b = slice(0, 1)
+  const corners = [front, a, far, b]
+  ctx.save()
+  ctx.globalAlpha = opacity
+  path(
+    corners,
+    color + 'a0',
+    2,
+    gradient(...front, ...far, color + '64', color + '25', '#ffffff40'),
+  )
+  // Choose a fixed grid in world space so no lines appear or disappear on turn.
+  const grid = (width, height) => {
+    const step = max(width, height) / 8
+    const lines = (n, line) => {
+      const divisions = max(2, Math.round(n / step))
+      for (let i = 1; i < divisions; i++) path(line(i / divisions), '#dfffffaf', 1.55)
+    }
+    lines(width, (u) => [slice(u, 0), slice(u, 1)])
+    lines(height, (v) => [slice(0, v), slice(1, v)])
+  }
+  grid(axis === 0 ? W : L, axis === 2 ? W : H)
+  const rim = axis === 2 ? [a, front, b] : [a, front, b, far]
+  path(rim, color + '47', 14)
+  path(rim, color, 6.5)
+  path(rim, '#ffffff', 2.1)
+  ctx.restore()
+}
+
+// Billing occupies the same floor as the physical box. Draw only the visible
+// edges of a closed volume, not the rear edges through the product.
+function envelope(ctx, point, [L, W, H], dx, dy, alpha) {
+  const { path } = brushes(ctx)
+  const plane = (z) => [
+    point(dx, dy, z),
+    point(dx + L, dy, z),
+    point(dx + L, dy + W, z),
+    point(dx, dy + W, z),
+  ]
+  const top = plane(H),
+    base = plane(0)
+  ctx.save()
+  ctx.globalAlpha = alpha
+  path(top, null, 0, '#53c7c31a')
+  ctx.setLineDash([12, 9])
+  const edge = (pts) => {
+    path(pts, '#ffffffbd', 5.6)
+    path(pts, '#209993e0', 3.25)
+  }
+  edge([...top, top[0]])
+  edge([top[3], base[3], base[0], base[1], top[1]])
+  edge([top[0], base[0]])
+  ctx.restore()
+}
+
+function draw(ctx, carton, progress, angle, explode, product, mesh, edgeFee, scan, billingSize) {
   const {
     inside: [L, W, H],
     grid: [nx, ny, nz],
@@ -314,10 +380,15 @@ function draw(ctx, carton, progress, angle, explode, product, mesh) {
   // for the three rulers even with a tall carton or a fully exploded stack.
   const width = L * ux + W * uy
   const depth = L * uy + W * ux
+  const extraX = billingSize ? (billingSize[0] - L) / 2 : 0
+  const extraY = billingSize ? (billingSize[1] - W) / 2 : 0
+  const extraWidth = extraX * ux + extraY * uy
+  const extraDrop = (extraX * uy + extraY * ux) * slope
   const back = max(lip * ux, lip * uy) * slope + flapRise * lift
   const over = max(0, -baseX) * ux + max(0, -baseY) * uy
   const outside = max(0, -baseX) * uy + max(0, -baseY) * ux
   const apex = max(
+    billingSize ? billingSize[2] * lift + extraDrop : 0,
     H * lift + back,
     (max(H + 1.15 * c * show, layers * c) + rise + gap * (layers - 1)) * lift + outside * slope,
   )
@@ -328,18 +399,18 @@ function draw(ctx, carton, progress, angle, explode, product, mesh) {
     return { value, number, size, half: ctx.measureText(number).width * 0.5 }
   }
   const heightMark = dimension(H)
-  const nearLeft = max(open * ux, lip * uy, over)
-  const nearRight = max(open * uy, lip * ux, over)
+  const nearLeft = max(open * ux, lip * uy, over, extraWidth)
+  const nearRight = max(open * uy, lip * ux, over, extraWidth)
   const safeRight = 963 - 2 * heightMark.half
   const scale = min(
     792 / width,
     464 / (width / 2 + nearLeft),
     (safeRight - 24) / (width + nearLeft + nearRight),
     (safeRight - 78) / (width + nearRight),
-    623 / (depth * slope + apex),
+    623 / (depth * slope + apex + extraDrop),
   )
   const centerX = min(488, safeRight - (width / 2 + nearRight) * scale)
-  const centerY = 28 + (635 - (depth * slope + apex) * scale) / 2 + apex * scale
+  const centerY = 28 + (635 - (depth * slope + apex + extraDrop) * scale) / 2 + apex * scale
   const point = (x, y, z) => {
     const projected = [
       centerX + scale * ((x - L / 2) * ux - (y - W / 2) * uy),
@@ -582,8 +653,18 @@ function draw(ctx, carton, progress, angle, explode, product, mesh) {
     0.205,
   )
 
+  if (billingSize && guides) envelope(ctx, point, billingSize, -extraX, -extraY, guides)
+  const extents = carton.outside ?? carton.inside
+  const longest = max(...extents)
+  const axis = extents.indexOf(longest)
+  const fee = edgeFee > 0
+  const accent = fee ? '#c06a0c' : '#058369'
+  const opacity = scan == null ? 0 : smooth(scan, 0, 0.16) * (1 - smooth(scan, 0.8, 1))
+  if (opacity) section(ctx, point, carton.inside, axis, scan, fee ? '#eb9527' : '#0abbab', opacity)
   if (!guides) return
-  function measure(start, end, dx, dy, { value, number, size, half }) {
+  function measure(index, start, end, dx, dy, { value, number, size, half }) {
+    const featured = edgeFee != null && extents[index] === longest
+    const ink = featured ? accent : '#495c60'
     const x = end[0] - start[0],
       y = end[1] - start[1],
       span = Math.hypot(x, y)
@@ -602,33 +683,62 @@ function draw(ctx, carton, progress, angle, explode, product, mesh) {
     const reach = (Math.abs(y) * half + Math.abs(x) * 18) / span + 13
     if (x) dy -= (dy - 29) * short
     else dx -= half * short
-    for (const i of [0, 1]) {
-      const [u, v] = at(i)
-      path([i ? end : start, at(i)], '#819597b3', 1.45)
-      rect(u - 3.7, v - 3.7, 7.4, 7.4, mint, 3.7)
+    // The billed near corner moves both down and sideways. Use its outward
+    // offset to clear oblique edges without rotating the physical labels.
+    if (billingSize && x) {
+      const shift = (extraY * uy - extraX * ux) * scale
+      dx += index === 0 ? max(0, shift) : min(0, shift)
+      dy += extraDrop * scale
     }
     const space = gap * (1 - smooth(short, 0.89, 1))
-    path([at(0), at(0.5 - space)], '#495c60', 1.65)
-    path([at(0.5 + space), at(1)], '#495c60', 1.65)
-    const every = max(1, Math.ceil((value * 5) / span))
+    if (featured) {
+      for (const [from, to] of [
+        [0, 0.5 - space],
+        [0.5 + space, 1],
+      ]) {
+        path([at(from), at(to), at(to, x ? 15 : -15), at(from, x ? 15 : -15)], null, 0, ink + '1f')
+      }
+    }
+    for (const i of [0, 1]) {
+      const [u, v] = at(i)
+      path([i ? end : start, at(i)], featured ? ink + '97' : '#819597b3', featured ? 2 : 1.45)
+      if (featured) {
+        path([at(i, -9), at(i, 9)], ink, 4)
+      } else rect(u - 3.7, v - 3.7, 7.4, 7.4, mint, 3.7)
+    }
+    path([at(0), at(0.5 - space)], ink, featured ? 4 : 1.65)
+    path([at(0.5 + space), at(1)], ink, featured ? 4 : 1.65)
+    const every = max(1, Math.ceil((value * (featured ? 9 : 5)) / span))
     for (let tick = every; tick < value; tick += every) {
       const u = tick / value
       if (Math.abs(u - 0.5) < space) continue
-      path([at(u), at(u, (x ? 1 : -1) * (tick % 4 ? 5 : 10))], '#4b696a', 1.45)
+      const length = featured ? (tick % 4 ? 8 : 15) : tick % 4 ? 5 : 10
+      path([at(u), at(u, (x ? 1 : -1) * length)], featured ? ink : '#4b696a', featured ? 2.3 : 1.45)
+    }
+    if (featured && opacity && index === axis) {
+      const f = index === 2 ? 1 - scan : scan
+      const visible = smooth(Math.abs(f - 0.5) - space, 0, 0.05)
+      if (visible) {
+        ctx.save()
+        ctx.globalAlpha *= opacity * visible
+        path([at(f, -10), at(f, 10)], '#ffffff', 10)
+        path([at(f, -10), at(f, 10)], ink, 6)
+        ctx.restore()
+      }
     }
     ctx.save()
     const [tx, ty] = at(0.5, x ? -reach * short : (half + 12) * short)
     const labelX = clamp(tx, half + 12, 988 - half)
     const edge = x && Math.abs(labelX - tx) > 1
     const labelY = min(723, edge ? max(start[1], end[1]) + dy + 28 : ty)
-    text(number, labelX, labelY, size, chalk)
+    text(number, labelX, labelY, size, featured ? (fee ? '#a85602' : '#006f58') : chalk)
     ctx.restore()
   }
   ctx.save()
   ctx.globalAlpha = guides
-  measure(left, origin, -46, 44, dimension(W))
-  measure(origin, right, 38, 49, dimension(L))
-  measure(rightTop, right, max(72, nearRight * scale + heightMark.half + 12), 0, heightMark)
+  measure(1, left, origin, -46, 44, dimension(W))
+  measure(0, origin, right, 38, 49, dimension(L))
+  measure(2, rightTop, right, max(72, nearRight * scale + heightMark.half + 12), 0, heightMark)
   ctx.restore()
 }
 
@@ -638,6 +748,9 @@ export function PackModel({
   angle = 0,
   explode = 0,
   mesh = 0,
+  edgeFee = null,
+  scan = null,
+  billingSize = null,
   product = 0,
   className = '',
 }) {
@@ -645,8 +758,8 @@ export function PackModel({
   useLayoutEffect(() => {
     const ctx = ref.current.getContext('2d')
     ctx.setTransform(1.6, 0, 0, 1.6, 0, 0)
-    draw(ctx, carton, progress, angle, explode, product, clamp(mesh))
-  }, [carton, progress, angle, explode, product, mesh])
+    draw(ctx, carton, progress, angle, explode, product, clamp(mesh), edgeFee, scan, billingSize)
+  }, [carton, progress, angle, explode, product, mesh, edgeFee, scan, billingSize])
   return (
     <canvas
       ref={ref}

@@ -9,7 +9,6 @@ import {
   packingQuestion,
   shapeText,
   shortSize,
-  stackWinsOnMaterials,
 } from '../src/packing/present.js'
 import { heldId, initState, original, round, stats, todaysOrders } from '../src/model.js'
 import {
@@ -41,8 +40,10 @@ test('only a matching reserved carton, order and eligible quote can enter label 
   const held = todaysOrders(initState()).find((o) => o.id === heldId)
   const { best, plans } = compareSizes(defaults)
   for (const rate of best.rates) assert.equal(isReserved(held, defaults, best, rate), true)
+  const settings = { ...defaults, stepped: true }
+  const stepped = compareSizes(settings).best
+  assert.equal(isReserved(held, settings, stepped, stepped.rate), false)
   for (const plan of plans.slice(1)) {
-    // Even the same UPS price cannot authorize a differently shaped box.
     assert.equal(isReserved(held, defaults, plan, plan.rate), false)
   }
   for (const change of [
@@ -51,6 +52,7 @@ test('only a matching reserved carton, order and eligible quote can enter label 
     { dest: 1 },
     { mode: 'stock' },
     { stack: false },
+    { stepped: true },
   ]) {
     assert.equal(isReserved(held, { ...defaults, ...change }, best, best.rate), false)
   }
@@ -94,23 +96,20 @@ test('the held order compares four layouts and sixteen services at its own desti
   assert.equal(estimatePacking({ qty: 1 }).best.total, 14.22)
   assert.equal(plans.flatMap((p) => p.rates).length, 16)
   assert.equal(pair, plans[0])
-  assert.equal(apart, plans.at(-1))
-  const examples = [plans[2], plans[1], pair, apart]
+  assert.equal(apart, plans[2])
   assert.deepEqual(
-    examples.map((p) => [shapeText(p), shortSize(p), p.postage, p.materials, p.total]),
+    plans.map((p) => [shapeText(p), shortSize(p), p.rate.carrier, p.postage, p.materials, p.total]),
     [
-      ['End to end', '30 × 12 × 10', 19.91, 3.26, 23.17],
-      ['Side by side', '15 × 24 × 10', 19.91, 3.15, 23.06],
-      ['Stacked', '15 × 12 × 20', 19.91, 3.04, 22.95],
-      ['Separate boxes', '2 × (15 × 12 × 10)', 24.3, 4.14, 28.44],
+      ['Stacked', '15 × 12 × 20', 'UPS', 19.91, 3.04, 22.95],
+      ['Side by side', '15 × 24 × 10', 'FedEx', 23.94, 3.15, 27.09],
+      ['Separate boxes', '2 × (15 × 12 × 10)', 'USPS', 24.3, 4.14, 28.44],
+      ['End to end', '30 × 12 × 10', 'UPS', 29.91, 3.26, 33.17],
     ],
   )
   assert.deepEqual(
-    examples.map((p) => p.cartons.reduce((s, b) => s + b.area, 0)),
-    [1560, 1500, 1440, 1800],
+    plans.map((p) => p.cartons.reduce((s, b) => s + b.area, 0)),
+    [1440, 1500, 1800, 1560],
   )
-  assert.equal(pair.rate.carrier, 'UPS')
-  assert.equal(apart.rate.carrier, 'USPS')
   assert.equal(round(apart.total - pair.total), 5.49)
   assert.equal(
     comparisonText(pair.total, apart, pair.total, 2, 'total'),
@@ -121,28 +120,22 @@ test('the held order compares four layouts and sixteen services at its own desti
     'Save $4.39 vs. $24.30 shipped separately.',
   )
   assert.equal(
-    comparisonText(examples[1].total, apart, pair.total, 2, 'total'),
-    '$0.11 above the lowest total.',
+    comparisonText(plans[1].total, apart, pair.total, 2, 'total'),
+    '$4.14 above the lowest total.',
   )
 })
 
-test('show the cardboard explanation only when all three single cartons really tie on postage', () => {
-  const { plans } = compareSizes(defaults)
-  assert.equal(stackWinsOnMaterials(plans), true)
+test('postage ranking favors three stock singles while all-in ranking favors one triple', () => {
+  const { plans, best, singles } = compareSizes({ ...defaults, mode: 'stock', qty: 3 })
   const ranked = orderBy(plans, 'postage')
-  assert.notEqual(ranked, plans)
-  assert.deepEqual(
-    ranked.slice(0, 3).map((p) => p.postage),
-    [19.91, 19.91, 19.91],
+  assert.equal(ranked[0], singles)
+  assert.equal(plans[0], best)
+  assert.deepEqual([singles.postage, singles.total], [45.51, 53.76])
+  assert.deepEqual([best.postage, best.total], [47.06, 52.32])
+  assert.equal(
+    comparisonText(best.postage, singles, singles.postage, 3, 'postage'),
+    '$1.55 above the lowest postage.',
   )
-  assert.deepEqual(
-    ranked.slice(0, 3).map((p) => p.total),
-    [22.95, 23.06, 23.17],
-  )
-  for (const patch of [{ qty: 1 }, { qty: 3 }, { mode: 'stock' }, { days: 1 }, { stack: false }]) {
-    assert.equal(stackWinsOnMaterials(compareSizes({ ...defaults, ...patch }).plans), false)
-  }
-  assert.equal(stackWinsOnMaterials([]), false)
 })
 
 test('custom sizes add one comparable choice without double-counting or repricing an existing size', () => {
@@ -152,11 +145,11 @@ test('custom sizes add one comparable choice without double-counting or repricin
   const stock = compareSizes({ ...defaults, mode: 'stock', qty: 3 }, [32, 16, 16])
   assert.equal(stock.myPlan, stock.best)
   assert.equal(stock.myPlan.materials, 5.26)
-  assert.equal(stock.myPlan.total, 42.32)
+  assert.equal(stock.myPlan.total, 52.32)
   const alternate = compareSizes(defaults, [16, 16, 23])
   assert.equal(alternate.plans.length, 5)
   assert.equal(shapeText(alternate.myPlan), 'Your box')
-  assert.equal(alternate.myPlan.total, 32.26)
+  assert.equal(alternate.myPlan.total, 36.8)
   assert.equal(alternate.best.total, 22.95)
   assert.equal(alternate.singles.total, 28.44)
   const customWins = compareSizes({ ...defaults, mode: 'stock' }, [15, 12, 20])

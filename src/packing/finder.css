@@ -244,6 +244,10 @@
 .pf-config > span > span {
   font-size: 12px;
 }
+.pf-config > span .pf-rounding-on {
+  color: var(--teal);
+  font-weight: 550;
+}
 .pf-quant,
 .pf-lane {
   gap: clamp(10px, 1.08cqi, 21px);
@@ -496,6 +500,18 @@
   margin-inline: 2px;
   font-weight: 530;
 }
+.pf-preview figcaption .pf-envelope {
+  color: var(--teal);
+  margin-top: 3px;
+}
+.pf-preview .pf-envelope::before {
+  content: '';
+  display: inline-block;
+  width: 19px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px dashed #2d9ca0;
+}
 .pf-no-result {
   display: grid;
   place-items: center;
@@ -523,11 +539,33 @@
   min-height: 48px;
   gap: 16px;
 }
+.pf-summary-copy {
+  min-width: 0;
+}
 .pf-summary h3 {
   font-size: var(--pf-total);
   line-height: 1.15;
   font-weight: 535;
   letter-spacing: -0.04em;
+  transform-origin: 35% 55%;
+  white-space: nowrap;
+}
+.pf-summary h3.pf-reveal {
+  color: var(--positive);
+}
+.pf-summary h3.pf-fee-total {
+  color: #a45305;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pf-work:not(.pf-running) .pf-summary h3 {
+    animation: pf-amount-in 230ms cubic-bezier(0.2, 0, 0.38, 0.9);
+  }
+}
+@keyframes pf-amount-in {
+  from {
+    opacity: 0.45;
+    transform: translateY(4px);
+  }
 }
 .pf-summary b {
   font-size: 14px;
@@ -706,6 +744,20 @@
   color: var(--muted);
   font-weight: 415;
 }
+.pf-arr-info .pf-fee-copy,
+.pf-fit-report .pf-fee-copy {
+  color: #a45305;
+  font-weight: 520;
+}
+.pf-post-col {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.pf-post-col .brand-img {
+  flex: none;
+}
 .pf-arr-info .pf-dim-note {
   color: var(--muted);
   font-size: 12px;
@@ -725,10 +777,10 @@
   pointer-events: none;
   position: absolute;
   display: flex;
-  left: calc(var(--take) + 9%);
+  left: calc(var(--take) + 6%);
   right: var(--pr);
   bottom: 9px;
-  height: 3px;
+  height: 4px;
   border-radius: 2px;
   overflow: hidden;
   transform-origin: 0 50%;
@@ -736,6 +788,10 @@
 }
 .pf-cost-line i {
   background: var(--bar);
+}
+.pf-cost-line span {
+  background: #e0993e;
+  border-left: 1px solid white;
 }
 .pf-cost-line b {
   background: var(--box);
@@ -870,6 +926,10 @@
 .pf-scanning .pf-win .pf-final {
   color: var(--text);
 }
-.pf-scanning .pf-summary p {
+.pf-running .pf-summary h3:not(.pf-reveal) + .pf-summary-copy p {
   color: var(--muted);
+}
+.pf-scanning .pf-results:has(.pf-fee-total) .pf-rank[aria-pressed='true'] {
+  background: #fffbf4;
+  box-shadow: inset 0 0 0 1.5px #d9a05d;
 }

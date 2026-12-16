@@ -25,16 +25,25 @@ function Column({ by, onSort, name, children }) {
     </button>
   )
 }
-function PriceMark({ postage, boxes, scale, progress = 1 }) {
+function PriceMark({ rate, boxes, scale, progress = 1 }) {
   return (
     <div
       className="pf-cost-line"
       aria-hidden="true"
       style={{ transform: 'scaleX(' + progress + ')' }}
     >
-      <i style={{ width: (100 * postage) / scale + '%' }} />
+      <i style={{ width: (100 * (rate.quote - rate.oversize)) / scale + '%' }} />
+      {rate.oversize > 0 && <span style={{ width: (100 * rate.oversize) / scale + '%' }} />}
       <b style={{ width: (100 * boxes) / scale + '%' }} />
     </div>
+  )
+}
+function IncludedFee({ rate }) {
+  if (!rate?.oversize) return null
+  return (
+    <span className="pf-fee-copy">
+      {' · incl. ' + money(rate.oversize).replace(/\.00$/, '') + ' fee'}
+    </span>
   )
 }
 function SizeLabel({ plan, all }) {
@@ -111,7 +120,7 @@ export function PlanTable({
             key={p.id}
             type="button"
             data-row={i}
-            title={shortSize(p) + ' in · ' + name}
+            title={shortSize(p) + ' in · ' + name + (p.rate ? ' · ' + label(p.rate) : '')}
             aria-pressed={current}
             onClick={() => onPick(p)}
             className={'pf-rank pf-rank-row' + (win ? ' pf-win' : '')}
@@ -124,6 +133,7 @@ export function PlanTable({
                 </strong>
                 <small>
                   {p.cartons.length > 1 && name.length > 25 ? parcelText(p.cartons.length) : name}
+                  <IncludedFee rate={p.rate} />
                   {all && p.rate && (
                     <span>
                       {' '}
@@ -133,11 +143,25 @@ export function PlanTable({
                 </small>
               </span>
             </span>
-            <span className="pf-post-col">{p.rate ? money(p.postage) : '—'}</span>
+            <span className="pf-post-col">
+              {p.rate ? (
+                <>
+                  {!all && (
+                    <>
+                      <Brand name={p.rate.carrier} size={19} />
+                      <span className="sr-only">{label(p.rate)} postage </span>
+                    </>
+                  )}
+                  {money(p.postage)}
+                </>
+              ) : (
+                '—'
+              )}
+            </span>
             <span className="pf-box-col">{money(p.materials)}</span>
             <span className="pf-final">{p.rate ? money(p.total) : '—'}</span>
             {p.rate && (
-              <PriceMark postage={p.postage} boxes={p.materials} scale={max} progress={progress} />
+              <PriceMark rate={p.rate} boxes={p.materials} scale={max} progress={progress} />
             )}
             {win && <span className="pf-cheap">{tie ? 'Tied low' : 'Lowest'}</span>}
             <span className="pf-dot-select" aria-hidden="true">
@@ -184,11 +208,18 @@ export function CarrierTable({ plan, onRate, chosen, time }) {
                   {r.carrier} <span>{r.service}</span>
                 </strong>
                 <small>
-                  {!r.eligible
-                    ? 'Misses deadline'
-                    : r.billable.reduce((a, b) => a + b, 0) +
-                      ' lb billed · ' +
-                      units(r.billable.length, 'label')}
+                  {!r.eligible ? (
+                    'Misses deadline'
+                  ) : (
+                    <>
+                      {r.billable.reduce((a, b) => a + b, 0) + ' lb billed'}
+                      {r.oversize ? (
+                        <IncludedFee rate={r} />
+                      ) : (
+                        ' · ' + units(r.billable.length, 'label')
+                      )}
+                    </>
+                  )}
                 </small>
               </span>
             </span>
@@ -196,7 +227,7 @@ export function CarrierTable({ plan, onRate, chosen, time }) {
             <span>{money(r.quote)}</span>
             <span className="pf-final">{money(round(r.quote + plan.materials))}</span>
             <PriceMark
-              postage={r.quote}
+              rate={r}
               boxes={plan.materials}
               scale={max}
               progress={time == null ? 1 : ramp(time, 9.84 + i * 0.28, 11.48 + i * 0.28)}

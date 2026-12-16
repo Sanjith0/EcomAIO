@@ -31,14 +31,23 @@ function range(name, value, min, max, integer = false) {
   }
 }
 
-function options({ qty = 2, lb = unitWeight, dest = 0, pad = 0, stack = true, days = 0 }) {
+function options({
+  qty = 2,
+  lb = unitWeight,
+  dest = 0,
+  pad = 0,
+  stack = true,
+  days = 0,
+  stepped = false,
+}) {
   range('qty', qty, 1, limit, true)
   range('lb', lb, 0.1, 50)
   range('dest', dest, 0, destinations.length - 1, true)
   range('pad', pad, 0, 3)
   range('days', days, 0, 7, true)
   if (typeof stack !== 'boolean') throw new RangeError('stack must be true or false')
-  return { qty, lb, dest, pad, stack, days }
+  if (typeof stepped !== 'boolean') throw new RangeError('stepped must be true or false')
+  return { qty, lb, dest, pad, stack, days, stepped }
 }
 
 /** Full rectangular grid in the product's original axis order. Padding
@@ -120,10 +129,10 @@ function stockSizes({ qty, pad, stack }) {
 
 // buildRates prices parcels independently. Cache per distinct box AND fill
 // for this request, rejoining by service index (not its price-sorted rank).
-function quotePlans(sizes, { qty, lb, dest, days }) {
+function quotePlans(sizes, { qty, lb, dest, days, stepped }) {
   const cache = new Map()
   for (const box of sizes) {
-    const rates = buildRates([box], lb, dest)
+    const rates = buildRates([box], lb, dest, stepped)
     cache.set(
       box,
       rates.sort((a, b) => a.index - b.index),
@@ -135,11 +144,11 @@ function quotePlans(sizes, { qty, lb, dest, days }) {
       .map(({ carrier, service, divisor, base, increment }, index) => {
         const transit = parcels[0][index].days
         let cents = 0,
-          oversize = 0
+          feeCents = 0
         const billable = parcels.map((rates) => {
           const r = rates[index]
           cents += Math.round(r.quote * 100)
-          oversize += r.oversize
+          feeCents += Math.round(r.oversize * 100)
           return r.billable[0]
         })
         return {
@@ -152,7 +161,7 @@ function quotePlans(sizes, { qty, lb, dest, days }) {
           days: transit,
           billable,
           quote: cents / 100,
-          oversize,
+          oversize: feeCents / 100,
           eligible: !days || transit <= days,
         }
       })

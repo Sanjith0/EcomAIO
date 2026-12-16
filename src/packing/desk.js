@@ -39,6 +39,7 @@ export const finishAt = 15
 export const ratesAt = 9.4
 export const pricedAt = 12.85
 export const scanTimes = [0, 2.36, 4.13, 5.94]
+export const revealAt = 7.78
 const row = (i) => '.pf-choices .pf-rank[data-row="' + i + '"]'
 const fields = ['.pf-pitem', '.pf-qty', '.pf-lane', '.pf-config']
 
@@ -49,7 +50,7 @@ export function inspectors(count) {
     const check = 1 + i * 0.13,
       at = 2.25 + i * 0.24,
       col = row(i % count)
-    const price = 6.6 + i * 0.21,
+    const price = i === 3 ? 6.62 : 6.6 + i * 0.21,
       quote = 10.1 + 0.19 * i
     return {
       label,
@@ -64,21 +65,35 @@ export function inspectors(count) {
         [check + 0.24, fields[i], 0.65, 0.52],
         [at, col, 0.09, 0.48],
         [at + 0.37, col, 0.09, 0.48],
-        [3.83 + i * 0.24, col, 0.36, 0.28],
-        [4.32 + i * 0.19, col, 0.36, 0.28],
-        [5.44 + i * 0.18, col, 0.51, 0.53],
-        [price, col, 0.73, 0.54],
-        [price + 0.22, col, 0.73, 0.54],
-        [7.95 + i * 0.14, col, 0.89, 0.38],
-        [8.68, col, 0.89, 0.38],
+        ...(i === 1
+          ? [
+              [3.14, '.pf-fee-meter', 0.09, 0.78],
+              [3.8, '.pf-fee-meter', 0.09, 0.78],
+            ]
+          : [
+              [3.83 + i * 0.24, col, 0.36, 0.28],
+              [4.32 + i * 0.19, col, 0.36, 0.28],
+            ]),
+        [5.44 + i * 0.18, col, 0.46, 0.44],
+        ...(i === 3
+          ? [
+              [6.43, '.pf-fee-meter', 0.16, 0.68],
+              [7.19, '.pf-fee-meter', 0.16, 0.68],
+            ]
+          : [
+              [price, col, 0.645, 0.4],
+              [price + 0.22, col, 0.645, 0.4],
+            ]),
+        [7.95 + i * 0.14, col, 0.807, 0.38],
+        [8.68, col, 0.807, 0.38],
         [9.32, i === 0 ? '.pf-tab-rate' : col, i === 0 ? 0.52 : 0.29, 0.55],
         [9.49, i === 0 ? '.pf-tab-rate' : row(i), i === 0 ? 0.52 : 0.29, 0.55],
         [quote, row(i), 0.1, 0.41],
         [quote + 0.25, row(i), 0.1, 0.41],
         [11.49 + i * 0.14, row(i), 0.53, 0.36],
-        [12.08 + i * 0.16, row(i), 0.72, 0.57],
-        [12.84 + i * 0.14, row(i), 0.89, 0.46],
-        [13.18 + i * 0.14, row(i), 0.89, 0.46],
+        [12.08 + i * 0.16, row(i), 0.657, 0.4],
+        [12.84 + i * 0.14, row(i), 0.807, 0.38],
+        [13.18 + i * 0.14, row(i), 0.807, 0.38],
         ...(i === 0
           ? [
               [13.92, '.pf-summary', 0.13, 0.61],
@@ -91,7 +106,7 @@ export function inspectors(count) {
 }
 
 export function previewIndex(t, count) {
-  if (t == null || t >= 7.78 || t < 0) return 0
+  if (t == null || t >= revealAt || t < 0) return 0
   return Math.max(
     0,
     scanTimes.slice(0, count).findLastIndex((at) => t >= at),

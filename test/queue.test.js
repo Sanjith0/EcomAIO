@@ -20,7 +20,15 @@ test('pending merchant queue puts the hold first, then larger orders', () => {
     previews.every(({ order }) => !order.fba && ['To pack', 'On hold'].includes(order.stage)),
   )
   assert.deepEqual(previewOrders([{ ...orders[0], fba: true }], settings), [])
-  assert.deepEqual(savingsFor(previews), { count: 5, held: 1, savings: 40.21 })
+  assert.deepEqual(savingsFor(previews), { count: 5, held: 1, savings: 30.22 })
+})
+
+test('stepped pricing reaches every pending estimate without changing the held quote', () => {
+  const previews = previewOrders(orders, { ...settings, stepped: true })
+  assert.deepEqual(savingsFor(previews), { count: 5, held: 1, savings: 50.38 })
+  assert.equal(previews[0].savings, 8.34)
+  assert.equal(previews[0].best.total, 27.36)
+  assert.equal(previews[0].order.cost, 48.32)
 })
 
 test('queue compares against two singles only, regardless of approval, until packed', () => {
@@ -34,7 +42,7 @@ test('queue compares against two singles only, regardless of approval, until pac
   const approved = queue()
   assert.equal(approved[0].order.qty, 3)
   assert.equal(approved.find((p) => p.order.id === heldId).savings, 5.49)
-  assert.deepEqual(savingsFor(approved), { count: 5, held: 0, savings: 40.21 })
+  assert.deepEqual(savingsFor(approved), { count: 5, held: 0, savings: 30.22 })
   state.packed[heldId] = true
   assert.ok(!queue().some((p) => p.order.id === heldId))
 })

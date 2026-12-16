@@ -28,7 +28,7 @@ export function Guide({ source = false }) {
     ],
     [
       'Compare box sizes by quantity',
-      'Test all three two-item layouts against separate shipments. Load any pending order or enter a box you have on hand.',
+      'Select End to end, then open Cost breakdown to see why the longest box costs more. Try 2 / 4 / 3 in rounding to change how each service bills for volume.',
       () => go('finder'),
     ],
     [
@@ -114,7 +114,8 @@ export function Guide({ source = false }) {
           <RefLink url={stores.TikTok.url}>TikTok Shipping</RefLink> and{' '}
           <RefLink url={stores.Walmart.url}>Pirate Ship label options</RefLink>. Catalog cartons use
           sample Uline prices. Made-to-fit boxes use estimated material costs and do not consume
-          Uline cartons. Verify prices and physical fit before shipping.
+          Uline cartons. Length fees and dimensional rounding are fictional examples, not carrier
+          policies. Verify prices and physical fit before shipping.
         </p>
         <p>
           Catalog prices are a snapshot, not live checkout totals. The sample creator shortlist does

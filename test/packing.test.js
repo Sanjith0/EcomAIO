@@ -95,14 +95,15 @@ for (const mode of ['exact', 'stock']) {
 
 test('all four services match direct parcel rating including discounts, oversize and deadlines', () => {
   for (const mode of ['exact', 'stock']) {
-    for (const [dest, lb, days] of [
+    for (const [dest, lb, days, stepped = false] of [
       [1, 0.1, 0],
       [0, 3, 2],
       [11, 50, 7],
+      [6, 3, 3, true],
     ]) {
-      const { plans } = estimatePacking({ mode, qty: 5, dest, lb, days })
+      const { plans } = estimatePacking({ mode, qty: 5, dest, lb, days, stepped })
       for (const p of plans) {
-        const expected = buildRates(p.cartons, lb, dest).map((r) => ({
+        const expected = buildRates(p.cartons, lb, dest, stepped).map((r) => ({
           ...r,
           eligible: !days || r.days <= days,
         }))
@@ -135,7 +136,7 @@ test('impossible deadlines keep physical plans and all unqualified quotes withou
 
 test('catalog mode uses SKU dimensions, tare and bundle prices; padding can exclude some or all sizes', () => {
   const { plans, best } = estimatePacking({ mode: 'stock', qty: 3 })
-  assert.equal(best.total, 42.32)
+  assert.equal(best.total, 52.32)
   assert.equal(best.cartons[0].id, boxes[2].id)
   for (const b of plans.flatMap((p) => p.cartons)) {
     const stock = boxes.find((s) => s.id === b.id)
@@ -197,6 +198,8 @@ test('reject invalid settings, unsafe dimensions and malformed grid counts witho
     { days: 8 },
     { days: 1.5 },
     { stack: 'false' },
+    { stepped: 'false' },
+    { stepped: 1 },
   ]) {
     assert.throws(() => estimatePacking(input), RangeError)
     assert.throws(() => checkCarton({ inside: item, ...input }), RangeError)

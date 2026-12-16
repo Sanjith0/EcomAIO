@@ -15,14 +15,20 @@ Everything runs in browser memory. No seller accounts or API keys are required. 
 
 Each protected item measures 15 × 12 × 10 in and weighs 3 lb. With stacking enabled, no extra wall padding and no delivery limit, the finder compares four layouts and four services per layout.
 
-| Inside dimensions (in) | Arrangement  | Postage | Boxes |  Total |
-| ---------------------- | ------------ | ------: | ----: | -----: |
-| 15 × 12 × 20           | Stacked      |  $19.91 | $3.04 | $22.95 |
-| 15 × 24 × 10           | Side by side |  $19.91 | $3.15 | $23.06 |
-| 30 × 12 × 10           | End to end   |  $19.91 | $3.26 | $23.17 |
-| 2 × (15 × 12 × 10)     | Separate     |  $24.30 | $4.14 | $28.44 |
+| Inside dimensions (in) | Arrangement  | Lowest sample service | Postage | Boxes |  Total |
+| ---------------------- | ------------ | --------------------- | ------: | ----: | -----: |
+| 15 × 12 × 20           | Stacked      | UPS Ground            |  $19.91 | $3.04 | $22.95 |
+| 15 × 24 × 10           | Side by side | FedEx Ground          |  $23.94 | $3.15 | $27.09 |
+| 2 × (15 × 12 × 10)     | Separate     | USPS Ground Advantage |  $24.30 | $4.14 | $28.44 |
+| 30 × 12 × 10           | End to end   | UPS Ground            |  $29.91 | $3.26 | $33.17 |
 
-The three single cartons tie on postage. The stack uses the least cardboard, saving **$5.49 versus two separate shipments**. Switching from FedEx 2Day to UPS Ground saves **$28.41 on the same box** and adds one business day. These are alternative comparisons, not additive savings.
+All three single-box layouts hold the same volume of product. The end-to-end carton measures 30.375 in outside, just over the demo’s 30 in cutoff. Its $29.91 postage already includes a $10 length fee. Even two separate parcels beat it by $4.73. Stacking saves **$10.22 versus end to end** or $5.49 versus two parcels, including cardboard.
+
+The orange part of each cost bar is the length fee. Select the step chart beside the estimate for a per-label breakdown. The fictional rate model applies only the highest threshold the longest outside edge exceeds (22, 30 or 45 in). The amount varies by service. The highlighted ruler on the carton shows the corresponding inside edge.
+
+Turn on **2 / 4 / 3 in rounding** in **Packing settings** or **Cost breakdown**. This optional experiment rounds the longest, middle and shortest exterior edges up to multiples of 2, 4 and 3 in respectively, for dimensional weight only. The dashed outline shows the size used for billing. The stack now bills at 38 lb instead of 29 lb and totals $27.36. Neither this rule nor the length fees describe a carrier’s actual policy. Fit, booked labels and dispatch use the physical carton.
+
+Restore the reserved stack and normal settings to review the held label. Switching from FedEx 2Day to UPS Ground saves **$28.41 on the same box** and adds one business day. This is a separate comparison from the packing savings.
 
 Select the order number to load another pending merchant order. The sidebar’s **Box finder** opens the same comparison with the queue below it. Try quantities from 1 to 12, compare stock cartons or check your own inside dimensions. Changing an estimate does not replace a reserved carton or approve a rate.
 

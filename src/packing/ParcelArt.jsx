@@ -9,6 +9,7 @@ import {
   IconArrowsMaximize,
 } from '@tabler/icons-react'
 import { PackModel } from '../studio/PackModel.jsx'
+import { billingEnvelope, ratedDimensions, sizeBand } from '../model.js'
 import { dims, parcelText, shapeText } from './present.js'
 import { clamp, out, ramp } from '../studio/story.js'
 
@@ -118,7 +119,7 @@ export function ParcelMark({ plan }) {
 
 const prefersReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-function Assembly({ cartons, product, angle, expanded, replay, pose }) {
+function Assembly({ cartons, product, angle, expanded, replay, pose, service, stepped }) {
   const [progress, setProgress] = useState(() => (prefersReduced() ? 1 : 0))
   const [spread, setSpread] = useState(0)
   const current = useRef(0)
@@ -160,6 +161,9 @@ function Assembly({ cartons, product, angle, expanded, replay, pose }) {
         <div key={i}>
           <PackModel
             carton={carton}
+            edgeFee={service ? sizeBand(carton, service.index).fee : null}
+            billingSize={stepped ? billingEnvelope(carton) : null}
+            scan={pose ? pose.scan : progress}
             progress={pose?.progress ?? progress}
             angle={
               pose?.angle ??
@@ -180,7 +184,16 @@ function Assembly({ cartons, product, angle, expanded, replay, pose }) {
   )
 }
 
-export function PackPreview({ plan, product, openLarge, large = false, pose, onInteract }) {
+export function PackPreview({
+  plan,
+  service,
+  stepped,
+  product,
+  openLarge,
+  large = false,
+  pose,
+  onInteract,
+}) {
   const [angle, changeAngle] = useState(0)
   const [expanded, expand] = useState(false)
   const [replay, setReplay] = useState(0)
@@ -222,6 +235,8 @@ export function PackPreview({ plan, product, openLarge, large = false, pose, onI
         <Assembly
           key={index}
           cartons={selected}
+          service={service}
+          stepped={stepped}
           product={product}
           angle={angle}
           expanded={expanded}
@@ -304,6 +319,13 @@ export function PackPreview({ plan, product, openLarge, large = false, pose, onI
           Inside dimensions <b>·</b> {num === 1 ? shapeText(plan) : parcelText(num)} <b>·</b>{' '}
           {plan.fill}% filled
         </p>
+        {stepped && (
+          <p className="pf-envelope">
+            {num === 2 && !same
+              ? 'Rounded billing dimensions'
+              : 'Billed as ' + dims(ratedDimensions(box, true)) + ' in' + (same ? ' each' : '')}
+          </p>
+        )}
       </figcaption>
     </figure>
   )

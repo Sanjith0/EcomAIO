@@ -27,11 +27,12 @@ import {
   typical,
   units,
 } from '../model.js'
-import { ramp } from '../studio/story.js'
+import { progress, ramp } from '../studio/story.js'
 import { SwarmLayer, SwarmMark } from '../swarm/SwarmLayer.jsx'
 import { AllPlans, CarrierTable, PlanTable } from './Comparison.jsx'
 import { CustomSize, Inputs, Settings, Sheet } from './Controls.jsx'
 import { OrderQueue } from './OrderQueue.jsx'
+import { FeeMeter } from './LengthFee.jsx'
 import { PackPreview } from './ParcelArt.jsx'
 import { PriceDetail } from './PriceDetail.jsx'
 import {
@@ -42,9 +43,19 @@ import {
   pricedAt,
   previewIndex,
   ratesAt,
+  revealAt,
   scanTimes,
 } from './desk.js'
-import { compareSizes, comparisonText, label, orderBy, transit, whole } from './present.js'
+import {
+  compareSizes,
+  comparisonText,
+  label,
+  orderBy,
+  parcelText,
+  shapeText,
+  transit,
+  whole,
+} from './present.js'
 import { useRun } from './useRun.js'
 import './finder.css'
 import './panels.css'
@@ -101,7 +112,7 @@ function RunButton({ clock, disabled, start }) {
   )
 }
 
-function Handoff({ order, settings, plan, service, open, reset, clock, count }) {
+function Handoff({ order, settings, plan, service, open, reset, clock, count, singles }) {
   const { plan: dispatch, go, cart, change, toast } = useShop()
   const isHeld = order?.stage === 'On hold'
   const matched = isReserved(order, settings, plan, service)
@@ -121,11 +132,15 @@ function Handoff({ order, settings, plan, service, open, reset, clock, count }) 
   if (clock.t != null) {
     const t = clock.t
     const total = count * (plan?.rates.length ?? 0)
+    const splitSaving =
+      plan?.cartons.length === 1 && singles?.rate && service ? round(plan.total - singles.total) : 0
     const text =
       t < 1.9
         ? 'Checking the item and destination'
-        : t < 7.8
-          ? 'Testing ' + whole(count) + (count === 1 ? ' packing option' : ' packing options')
+        : t < revealAt
+          ? splitSaving > 0
+            ? 'Shipping separately costs ' + money(splitSaving) + ' less than this box.'
+            : 'Testing ' + whole(count) + (count === 1 ? ' packing option' : ' packing options')
           : t < pricedAt
             ? 'Comparing ' + whole(total) + ' sample rates'
             : !service
@@ -220,7 +235,8 @@ function Handoff({ order, settings, plan, service, open, reset, clock, count }) 
 
 function samplePose(t, n) {
   if (t == null) return undefined
-  const transitions = n === 1 ? [] : [...scanTimes.slice(1, n), 7.78]
+  const transitions = n === 1 ? [] : [...scanTimes.slice(1, n), revealAt]
+  const start = transitions.findLast((at) => t >= at)
   const mesh = transitions.reduce(
     (m, at) => Math.max(m, ramp(t, at - 0.51, at - 0.04) * (1 - ramp(t, at + 0.04, at + 0.61))),
     0,
@@ -228,6 +244,7 @@ function samplePose(t, n) {
   return {
     progress: 1,
     mesh,
+    scan: start == null ? progress(t, 0.7, 1.84) : progress(t, start + 0.05, start + 1.12),
     angle: 12 * Math.sin(0.84 * t) * (1 - ramp(t, 8.45, 10.5)),
     explode: 0.78 * ramp(t, 0.1, 0.81) * (1 - ramp(t, 1.12, 2.08)),
   }
@@ -284,9 +301,29 @@ export default function BoxFinder({ full = false }) {
     order &&
     (order.qty !== settings.qty ||
       order.dest !== settings.dest ||
+      settings.stepped ||
       (order.id === heldId && !reserved && !running))
-  const deal = best && service ? comparisonText(reference, singles, best[by], settings.qty, by) : ''
-  const activeScan = running && t < (priceView ? pricedAt : 7.78)
+  const last = top.at(-1)
+  const reveal = running && t >= revealAt && last?.rate && last.total > best?.total
+  // Keep the comparison with the last shape through the carrier scan.
+  // Return to the separate-box baseline only after the result settles.
+  const deal =
+    running && service
+      ? reveal
+        ? 'Save ' +
+          money(round(last.total - best.total)) +
+          ' vs. ' +
+          shapeText(last).toLowerCase() +
+          '.'
+        : parcelText(chosen.cartons.length) +
+          ' · ' +
+          service.billable.reduce((sum, w) => sum + w, 0) +
+          ' lb billed'
+      : best && service
+        ? comparisonText(reference, singles, best[by], settings.qty, by)
+        : ''
+  const activeScan = running && t < (priceView ? pricedAt : revealAt)
+  const emphasis = reveal ? Math.sin(Math.PI * progress(t, revealAt, revealAt + 0.56)) : 0
   const reset = () => {
     clock.cancel()
     sheet(null)
@@ -314,6 +351,15 @@ export default function BoxFinder({ full = false }) {
       view: next.qty === 1 && next.mode === 'exact' && !keep ? 'rates' : 'boxes',
     })
   }
+  // A before/after comparison in the breakdown keeps this carton and service.
+  // If another service wins after rounding, show both on the rates tab.
+  const changeBilling = (stepped, keepService) =>
+    setFields({
+      settings: { ...settings, stepped },
+      chosenId: chosen.id,
+      pickRate: service.index,
+      view: keepService || priceView ? 'rates' : 'boxes',
+    })
   const load = (o) => {
     clock.cancel()
     sheet(null)
@@ -417,6 +463,8 @@ export default function BoxFinder({ full = false }) {
               <PackPreview
                 key={chosen.id + product}
                 plan={chosen}
+                service={service}
+                stepped={settings.stepped}
                 product={product}
                 openLarge={() => open('large')}
                 pose={motion?.pose ?? samplePose(t, top.length)}
@@ -431,11 +479,28 @@ export default function BoxFinder({ full = false }) {
               <div className="pf-summary" aria-live={running ? 'off' : 'polite'} aria-atomic="true">
                 {service ? (
                   <>
-                    <h3>{money(reference)}</h3>
-                    <div>
+                    <h3
+                      key={reference}
+                      className={
+                        reveal ? 'pf-reveal' : running && service.oversize ? 'pf-fee-total' : ''
+                      }
+                      style={
+                        emphasis
+                          ? { transform: 'scale(' + (1 + 0.075 * emphasis) + ')' }
+                          : undefined
+                      }
+                    >
+                      {money(reference)}
+                    </h3>
+                    <div className="pf-summary-copy">
                       <b>{by === 'total' ? 'Estimated total' : 'Postage only'}</b>
                       <p className={reference > best?.[by] ? 'pf-over' : ''}>{deal}</p>
                     </div>
+                    <FeeMeter
+                      cartons={chosen.cartons}
+                      rate={service}
+                      onOpen={() => open('details')}
+                    />
                   </>
                 ) : (
                   <div className="pf-no-deadline">
@@ -521,6 +586,7 @@ export default function BoxFinder({ full = false }) {
           reset={reset}
           clock={clock}
           count={rows.length}
+          singles={singles}
         />
         {running && <SwarmLayer time={t} agents={agents} />}
       </div>
@@ -545,10 +611,22 @@ export default function BoxFinder({ full = false }) {
             />
           )}
           {modal === 'details' && service && (
-            <PriceDetail plan={chosen} rate={service} settings={settings} />
+            <PriceDetail
+              plan={chosen}
+              rate={service}
+              settings={settings}
+              onBilling={changeBilling}
+            />
           )}
           {modal === 'large' && (
-            <PackPreview key={chosen.id + product} plan={chosen} product={product} large />
+            <PackPreview
+              key={chosen.id + product}
+              plan={chosen}
+              service={service}
+              stepped={settings.stepped}
+              product={product}
+              large
+            />
           )}
           {modal === 'all' && (
             <AllPlans

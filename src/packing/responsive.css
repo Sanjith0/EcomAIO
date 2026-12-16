@@ -1,3 +1,18 @@
+@container desk (max-width: 1100px) {
+  .pf-fee-meter {
+    gap: 8px;
+  }
+  .pf-stair.is-mini {
+    width: 70px;
+    height: 30px;
+  }
+  .pf-summary {
+    gap: 12px;
+  }
+  .pf-summary p {
+    font-size: 12px;
+  }
+}
 @container desk (max-width: 1050px) {
   .pf-inputs {
     grid-template-columns: 1.02fr 1fr 1fr 1.02fr;
@@ -33,6 +48,11 @@
   }
   .pf-config > span > span {
     font-size: 12px;
+  }
+}
+@container desk (min-width: 691px) and (max-width: 956px) {
+  .pf-stair.is-mini {
+    display: none;
   }
 }
 @container desk (max-width: 901px) {
@@ -270,6 +290,46 @@
     font-size: 13px;
   }
 }
+@container desk (max-width: 533px) {
+  .pf-summary {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+  .pf-summary-copy {
+    flex: 1;
+  }
+  .pf-fee-meter {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 34px;
+  }
+  .pf-meter-caption {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 0;
+  }
+  .pf-meter-caption strong {
+    font-size: 12px;
+  }
+  .pf-meter-caption strong::before {
+    content: ' · ';
+    color: var(--muted);
+    padding-inline: 3px;
+  }
+  .pf-stair.is-mini {
+    width: 61px;
+    height: 22px;
+  }
+  .pf-stair-dot {
+    width: 8px;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tier) 17%, transparent);
+  }
+  .pf-running .pf-fee-meter {
+    padding-block: 1px;
+    min-height: 26px;
+  }
+}
 @container desk (max-width: 458px) {
   .pf-work,
   .pf-incoming {
@@ -333,9 +393,6 @@
   .pf-summary h3 {
     font-size: 29px;
   }
-  .pf-summary p {
-    max-width: 24ch;
-  }
   .pf-service .pf-link {
     white-space: normal;
     text-align: right;
@@ -385,6 +442,16 @@
   }
 }
 @container desk (max-width:351px) {
+  .pf-fee-meter {
+    gap: 8px;
+  }
+  .pf-stair.is-mini {
+    width: 48px;
+  }
+  .pf-meter-caption,
+  .pf-meter-caption strong {
+    font-size: 11px;
+  }
   .pf-work,
   .pf-incoming {
     --edge: 10px;
@@ -457,6 +524,16 @@
   }
 }
 @container cost (max-width:590px) {
+  .pf-arr-info .pf-fee-copy {
+    font-size: 11px;
+  }
+  .pf-post-col {
+    gap: 5px;
+  }
+  .pf-post-col .brand-img {
+    width: 16px;
+    height: 16px;
+  }
   .pf-mini {
     width: 41px;
     height: 35px;
@@ -489,6 +566,11 @@
   }
   .pf-carriers .pf-arr-info strong {
     max-width: 14ch;
+  }
+}
+@container cost (max-width: 550px) {
+  .pf-arr-info .pf-fee-copy {
+    display: none;
   }
 }
 @container cost (max-width:500px) {
@@ -540,7 +622,8 @@
     left: 44%;
     color: var(--positive);
   }
-  .pf-win .pf-dot-select:empty {
+  .pf-win .pf-dot-select:empty,
+  .pf-win .pf-post-col ~ .pf-dot-select {
     display: none;
   }
   .pf-scanning .pf-win .pf-dot-select {
@@ -554,6 +637,9 @@
   }
 }
 @container cost (max-width:416px) {
+  .pf-post-col .brand-img {
+    display: none;
+  }
   .pf-rank-row,
   .pf-carriers .pf-rank-row {
     --pr: 7px;

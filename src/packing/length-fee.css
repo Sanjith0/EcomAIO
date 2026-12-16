@@ -1,0 +1,139 @@
+.pf-fee-meter,
+.pf-fee-detail {
+  --tier: #08795a;
+}
+.pf-fee-meter.has-fee,
+.pf-fee-detail.has-fee {
+  --tier: #a45305;
+}
+.pf-fee-meter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 11px;
+  flex-shrink: 0;
+  margin-left: auto;
+  text-align: right;
+  border-radius: var(--row-radius);
+  padding-block: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.pf-fee-meter:hover:not(:disabled) {
+  background-color: var(--soft);
+  box-shadow: 0 0 0 6px var(--soft);
+}
+.pf-meter-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pf-meter-caption strong {
+  font-size: 13px;
+  color: var(--tier);
+  font-weight: 555;
+}
+.pf-stair {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  color: var(--tier);
+  height: 52px;
+  margin: 28px 0 35px;
+}
+.pf-stair.is-mini {
+  height: 33px;
+  width: 95px;
+  margin: 0;
+}
+.pf-stair svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  overflow: visible;
+}
+.pf-stair-dot {
+  position: absolute;
+  top: var(--dot-y);
+  left: var(--dot-x);
+  transform: translate(-50%, -50%);
+  width: 10px;
+  aspect-ratio: 1;
+  border: 1.5px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tier) 17%, transparent);
+  background: var(--tier);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pf-stair.is-mini .pf-stair-dot {
+    transition:
+      top var(--settle),
+      left var(--settle),
+      background-color var(--respond);
+  }
+}
+.pf-fee-detail {
+  border-top: 1px solid var(--rule);
+  margin-top: 17px;
+  padding-top: 16px;
+}
+.pf-fee-detail b {
+  font-weight: 555;
+  color: var(--tier);
+}
+.pf-band {
+  position: relative;
+  text-align: center;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.pf-band > span:first-child,
+.pf-band b {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  color: inherit;
+}
+.pf-band > span:first-child {
+  top: calc(100% + 5px);
+}
+.pf-band b {
+  transform: translateY(calc(-100% - 11px));
+  font-size: 15px;
+}
+.pf-band.is-current {
+  color: var(--tier);
+  font-weight: 550;
+}
+.pf-fee-math {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px 9px;
+  background: #f6f9f9;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+@container (max-width: 460px) {
+  .pf-fee-math {
+    gap: 2px 5px;
+  }
+  .pf-fee-math > span:last-of-type {
+    display: none;
+  }
+  .pf-fee-math strong {
+    width: 100%;
+    text-align: center;
+  }
+  .pf-band > span:first-child {
+    font-size: 12px;
+  }
+  .pf-band b {
+    font-size: 13px;
+  }
+}

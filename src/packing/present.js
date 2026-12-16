@@ -1,7 +1,16 @@
 import { checkCarton, estimatePacking } from '../packing.js'
 import { money, round } from '../model.js'
 
-export const defaults = { qty: 2, lb: 3, dest: 0, pad: 0, days: 0, stack: true, mode: 'exact' }
+export const defaults = {
+  qty: 2,
+  lb: 3,
+  dest: 0,
+  pad: 0,
+  days: 0,
+  stack: true,
+  mode: 'exact',
+  stepped: false,
+}
 export const dims = (d) => d.join(' × ')
 export const parcelText = (n) => (n === 1 ? '1 box' : n + ' boxes')
 export const whole = (n) => n.toLocaleString('en-US')
@@ -121,14 +130,4 @@ export function comparisonText(total, singles, best, n, metric) {
   return difference > 0
     ? 'Save ' + money(difference) + ' vs. ' + money(singles[metric]) + ' shipped separately.'
     : 'Separate boxes match the lowest ' + term.toLowerCase() + '.'
-}
-
-export function stackWinsOnMaterials(rows) {
-  const [first, ...others] = rows.filter((p) => p.cartons.length === 1)
-  return (
-    others.length === 2 &&
-    shapeText(first) === 'Stacked' &&
-    first.postage != null &&
-    others.every((p) => p.postage === first.postage && p.materials > first.materials)
-  )
 }

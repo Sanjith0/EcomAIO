@@ -66,6 +66,14 @@
 .pf-detail-group {
   padding-top: 20px;
 }
+.pf-detail .pf-billing {
+  padding: 15px 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.pf-detail .pf-billing + .pf-detail-group {
+  padding-top: 15px;
+}
 
 .pf-detail-group + .pf-detail-group,
 .pf-detail-method {
@@ -82,6 +90,9 @@
 
 .pf-detail-group p {
   margin-top: 3px;
+}
+.pf-detail-group .pf-detail-rated strong {
+  color: var(--teal);
 }
 
 .pf-detail-stats {

@@ -10,7 +10,17 @@ import {
   IconX,
 } from '@tabler/icons-react'
 import { Picture } from '../core.jsx'
-import { destinations, money, products, units, round, item } from '../model.js'
+import {
+  billingEnvelope,
+  destinations,
+  dimensionSteps,
+  money,
+  products,
+  ratedDimensions,
+  units,
+  round,
+  item,
+} from '../model.js'
 import { checkCarton } from '../packing.js'
 import { defaults, dims, label, whole } from './present.js'
 import { PackModel } from '../studio/PackModel.jsx'
@@ -109,7 +119,7 @@ function Qty({ value, onValue }) {
 }
 
 export function Inputs({ settings, update, order, open }) {
-  const { qty, lb, dest, pad, stack, days } = settings
+  const { qty, lb, dest, pad, stack, days, stepped } = settings
   const product = order?.product ?? 0
   return (
     <section className="pf-inputs" aria-label="Shipment">
@@ -142,13 +152,23 @@ export function Inputs({ settings, update, order, open }) {
           </select>
         </span>
       </label>
-      <button className="pf-config" onClick={() => open('settings')} aria-label="Packing settings">
+      <button
+        className="pf-config"
+        onClick={() => open('settings')}
+        aria-label="Packing settings"
+        title="Packing settings"
+      >
         <span>
           <b>
             {lb} lb each · {pad ? pad + ' in' : 'No'} padding
           </b>
-          <span>
-            {stack ? 'Can stack' : 'No stacking'} · {days ? days + ' day limit' : 'Any speed'}
+          <span className={stepped ? 'pf-rounding-on' : ''}>
+            {stepped
+              ? dimensionSteps.join('/') + ' in rounding'
+              : stack
+                ? 'Can stack'
+                : 'No stacking'}{' '}
+            · {days ? days + ' day limit' : 'Any speed'}
           </span>
         </span>
         <IconAdjustmentsHorizontal size={19} stroke={1.65} />
@@ -227,6 +247,24 @@ export function Settings({ settings, onApply }) {
       </label>
       <label className="pf-adjust-line">
         <span>
+          {dimensionSteps.join(' / ')} in rounding
+          <small id="pf-rounding-note">
+            Demo only. Round the longest, middle and shortest outside edges up to multiples of{' '}
+            {dimensionSteps[0]}, {dimensionSteps[1]} and {dimensionSteps[2]} inches for dimensional
+            weight. Fit and length fees stay the same.
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label={dimensionSteps.join(' / ') + ' in rounding'}
+          aria-describedby="pf-rounding-note"
+          checked={draft.stepped}
+          onChange={(e) => field('stepped', e.target.checked)}
+        />
+      </label>
+      <label className="pf-adjust-line">
+        <span>
           Delivery limit <small>Business days in transit</small>
         </span>
         <select
@@ -249,7 +287,7 @@ export function Settings({ settings, onApply }) {
         <button
           type="button"
           className="pf-soft"
-          onClick={() => set({ ...draft, lb: defaults.lb, pad: 0, stack: true, days: 0 })}
+          onClick={() => set({ ...defaults, qty: draft.qty, dest: draft.dest, mode: draft.mode })}
         >
           Restore defaults
         </button>
@@ -313,7 +351,12 @@ export function CustomSize({ settings, chosen, mine, onSet, product, plans }) {
         <div role="status" className={'pf-fit-report' + (!result.fits ? ' pf-short' : '')}>
           {preview ? (
             <div>
-              <PackModel carton={preview.cartons[0]} product={product} />
+              <PackModel
+                carton={preview.cartons[0]}
+                product={product}
+                edgeFee={quoted?.rate?.oversize}
+                billingSize={settings.stepped ? billingEnvelope(preview.cartons[0]) : null}
+              />
             </div>
           ) : (
             <IconBox size={60} stroke={1.2} />
@@ -338,6 +381,12 @@ export function CustomSize({ settings, chosen, mine, onSet, product, plans }) {
               <b>
                 {label(quoted.rate)} · {money(quoted.total)} total
               </b>
+            )}
+            {quoted?.rate?.oversize > 0 && (
+              <p className="pf-fee-copy">Includes a {money(quoted.rate.oversize)} length fee</p>
+            )}
+            {quoted?.rate && settings.stepped && (
+              <p>Billed as {dims(ratedDimensions(quoted.cartons[0], true))} in (demo)</p>
             )}
             {quoted && !quoted.rate && <p>No service meets the delivery limit.</p>}
             {!result.fits && chosen && (
